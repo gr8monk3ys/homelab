@@ -1,0 +1,572 @@
+services:
+  # ===================
+  # Pi-hole - DNS Ad Blocking
+  # ===================
+  pihole:
+    container_name: pihole
+    image: pihole/pihole:latest
+    restart: unless-stopped
+    ports:
+      - "53:53/tcp"
+      - "53:53/udp"
+      - "80:80/tcp"
+    environment:
+      TZ: "America/Los_Angeles"
+      WEBPASSWORD: "${PIHOLE_WEBPASSWORD}"
+      FTLCONF_dns_upstreams: "dnscrypt-proxy#5053;1.1.1.1"
+      FTLCONF_dns_listeningMode: "all"
+    volumes:
+      - ./pihole/etc-pihole:/etc/pihole
+      - ./pihole/etc-dnsmasq.d:/etc/dnsmasq.d
+    cap_add:
+      - NET_ADMIN
+    networks:
+      homelab:
+
+  # ===================
+  # WireGuard - VPN
+  # ===================
+  wireguard:
+    container_name: wireguard
+    image: lscr.io/linuxserver/wireguard:latest
+    restart: unless-stopped
+    ports:
+      - "51820:51820/udp"
+    environment:
+      PUID: 1000
+      PGID: 1000
+      TZ: "America/Los_Angeles"
+      SERVERURL: "172.16.0.20"
+      SERVERPORT: 51820
+      PEERS: "phone,laptop,tablet"
+      PEERDNS: "auto"
+      INTERNAL_SUBNET: "10.13.13.0"
+    volumes:
+      - ./wireguard:/config
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    sysctls:
+      - net.ipv4.conf.all.src_valid_mark=1
+    networks:
+      homelab:
+
+  # ===================
+  # Homepage - Service Dashboard
+  # ===================
+  homepage:
+    container_name: homepage
+    image: ghcr.io/gethomepage/homepage:latest
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./homepage:/app/config
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      PUID: 1000
+      PGID: 1000
+    networks:
+      homelab:
+
+  # ===================
+  # Uptime Kuma - Service Monitoring
+  # ===================
+  uptime-kuma:
+    container_name: uptime-kuma
+    image: louislam/uptime-kuma:latest
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./uptime-kuma:/app/data
+    networks:
+      homelab:
+
+  # ===================
+  # FreshRSS - RSS Reader (ARM64 compatible)
+  # ===================
+  freshrss:
+    container_name: freshrss
+    image: freshrss/freshrss:latest
+    restart: unless-stopped
+    ports:
+      - "7070:80"
+    environment:
+      TZ: "America/Los_Angeles"
+      CRON_MIN: "1,31"
+    volumes:
+      - ./freshrss/data:/var/www/FreshRSS/data
+      - ./freshrss/extensions:/var/www/FreshRSS/extensions
+    networks:
+      homelab:
+
+  # ===================
+  # Actual Budget - Personal Finance
+  # ===================
+  actual-budget:
+    container_name: actual-budget
+    image: actualbudget/actual-server:latest
+    restart: unless-stopped
+    ports:
+      - "5006:5006"
+    volumes:
+      - ./actual-budget:/data
+    networks:
+      homelab:
+
+  # ===================
+  # Navidrome - Music Streaming
+  # ===================
+  navidrome:
+    container_name: navidrome
+    image: deluan/navidrome:latest
+    restart: unless-stopped
+    ports:
+      - "4533:4533"
+    environment:
+      ND_SCANSCHEDULE: "1h"
+      ND_LOGLEVEL: "info"
+      ND_SESSIONTIMEOUT: "24h"
+    volumes:
+      - ./navidrome/data:/data
+      - ./navidrome/music:/music:ro
+    networks:
+      homelab:
+
+  # ===================
+  # Mealie - Recipe Manager
+  # ===================
+  mealie:
+    container_name: mealie
+    image: ghcr.io/mealie-recipes/mealie:latest
+    restart: unless-stopped
+    ports:
+      - "9925:9000"
+    environment:
+      ALLOW_SIGNUP: "true"
+      TZ: "America/Los_Angeles"
+      BASE_URL: "http://172.16.0.20:9925"
+    volumes:
+      - ./mealie:/app/data
+    networks:
+      homelab:
+
+  # Phase 1: Unbound - Recursive DNS
+  unbound:
+    container_name: unbound
+    image: mvance/unbound-rpi:latest
+    restart: unless-stopped
+    ports:
+      - "5335:53/tcp"
+      - "5335:53/udp"
+    volumes:
+      - ./unbound:/opt/unbound/etc/unbound
+    networks:
+      homelab:
+
+  # Phase 5: Vaultwarden - Password Manager
+  vaultwarden:
+    container_name: vaultwarden
+    image: vaultwarden/server:latest
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+      - "3012:3012"
+    environment:
+      WEBSOCKET_ENABLED: "true"
+      SIGNUPS_ALLOWED: "false"
+      TZ: "America/Los_Angeles"
+    volumes:
+      - ./vaultwarden:/data
+    networks:
+      homelab:
+
+  # Phase 8: dnscrypt-proxy - DNS over HTTPS + DNSCrypt
+  dnscrypt-proxy:
+    container_name: dnscrypt-proxy
+    image: klutchell/dnscrypt-proxy:latest
+    restart: unless-stopped
+    ports:
+      - "5053:5053/udp"
+      - "5053:5053/tcp"
+    volumes:
+      - ./dnscrypt-proxy:/config
+    networks:
+      homelab:
+
+  # Phase 9: Crowdsec - Intrusion Prevention
+  crowdsec:
+    container_name: crowdsec
+    image: crowdsecurity/crowdsec:latest
+    restart: unless-stopped
+    environment:
+      GID: "1000"
+      COLLECTIONS: "crowdsecurity/linux crowdsecurity/sshd"
+    volumes:
+      - ./crowdsec/config:/etc/crowdsec
+      - ./crowdsec/data:/var/lib/crowdsec/data
+      - /var/log:/var/log:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports:
+      - "6060:6060"
+      - "8181:8080"
+    networks:
+      homelab:
+
+  # Phase 10: Prometheus - Metrics collection
+  prometheus:
+    container_name: prometheus
+    image: prom/prometheus:latest
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=30d'
+    networks:
+      homelab:
+
+  # Phase 10: Grafana - Dashboard
+  grafana:
+    container_name: grafana
+    image: grafana/grafana:latest
+    restart: unless-stopped
+    ports:
+      - "3003:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD}"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./grafana:/var/lib/grafana
+    networks:
+      homelab:
+
+  # Phase 11: Privoxy - HTTP Filtering Proxy
+  privoxy:
+    container_name: privoxy
+    build:
+      context: ./privoxy/build
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8118:8118"
+    networks:
+      homelab:
+
+  # Phase 12: Authelia - SSO + 2FA
+  authelia:
+    container_name: authelia
+    image: authelia/authelia:4.37.5
+    restart: unless-stopped
+    ports:
+      - "9091:9091"
+    environment:
+      TZ: "America/Los_Angeles"
+    volumes:
+      - ./authelia:/config
+    networks:
+      homelab:
+
+  # Phase 13: SearXNG - Private Search Engine
+  searxng:
+    container_name: searxng
+    image: searxng/searxng:latest
+    restart: unless-stopped
+    ports:
+      - "4000:8080"
+    environment:
+      SEARXNG_SECRET: "${SEARXNG_SECRET_KEY}"
+      SEARXNG_BASE_URL: "http://172.16.0.20:4000/"
+    volumes:
+      - ./searxng:/etc/searxng
+    networks:
+      homelab:
+
+  # Phase 14: Nextcloud DB
+  nextcloud-db:
+    container_name: nextcloud-db
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nextcloud
+      POSTGRES_USER: nextcloud
+      POSTGRES_PASSWORD: "${NEXTCLOUD_DB_PASSWORD}"
+    volumes:
+      - ./nextcloud/db:/var/lib/postgresql/data
+    networks:
+      homelab:
+
+  # Phase 14: Nextcloud - File Sync
+  nextcloud:
+    container_name: nextcloud
+    image: nextcloud:latest
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    environment:
+      POSTGRES_HOST: nextcloud-db
+      POSTGRES_DB: nextcloud
+      POSTGRES_USER: nextcloud
+      POSTGRES_PASSWORD: "${NEXTCLOUD_DB_PASSWORD}"
+      NEXTCLOUD_ADMIN_USER: admin
+      NEXTCLOUD_ADMIN_PASSWORD: "${NEXTCLOUD_ADMIN_PASSWORD}"
+      NEXTCLOUD_TRUSTED_DOMAINS: "172.16.0.20 raspberrypi.local"
+    volumes:
+      - ./nextcloud/data:/var/www/html
+    depends_on:
+      - nextcloud-db
+    networks:
+      homelab:
+
+  # Phase 16: Matrix/Dendrite - Encrypted Messaging
+  dendrite:
+    container_name: dendrite
+    image: matrixdotorg/dendrite-monolith:latest
+    restart: unless-stopped
+    ports:
+      - "8008:8008"
+      - "8448:8448"
+    volumes:
+      - ./dendrite:/etc/dendrite
+      - ./dendrite/data:/var/dendrite
+    networks:
+      homelab:
+
+  # Phase 19: Tor Proxy
+  tor:
+    container_name: tor
+    image: dperson/torproxy:latest
+    restart: unless-stopped
+    ports:
+      - "9050:9050"
+    networks:
+      homelab:
+
+  # Phase 20: Squid HTTP Proxy
+  squid:
+    container_name: squid
+    image: ubuntu/squid:latest
+    restart: unless-stopped
+    ports:
+      - "3128:3128"
+    volumes:
+      - ./squid/squid.conf:/etc/squid/squid.conf:ro
+      - ./squid/cache:/var/spool/squid
+    networks:
+      homelab:
+
+
+  # n8n - Workflow Automation
+  n8n:
+    container_name: n8n
+    image: docker.n8n.io/n8nio/n8n:latest
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      TZ: "America/Los_Angeles"
+      N8N_BASIC_AUTH_ACTIVE: "true"
+      N8N_BASIC_AUTH_USER: "admin"
+      N8N_BASIC_AUTH_PASSWORD: "${N8N_BASIC_AUTH_PASSWORD}"
+      N8N_HOST: "172.16.0.20"
+      N8N_PORT: "5678"
+      N8N_PROTOCOL: "http"
+      WEBHOOK_URL: "http://172.16.0.20:5678/"
+    volumes:
+      - ./n8n:/home/node/.n8n
+    networks:
+      homelab:
+
+  # Paperless-ngx DB
+  paperless-db:
+    container_name: paperless-db
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: paperless
+      POSTGRES_USER: paperless
+      POSTGRES_PASSWORD: "${PAPERLESS_DB_PASSWORD}"
+    volumes:
+      - ./paperless/db:/var/lib/postgresql/data
+    networks:
+      homelab:
+
+  # Paperless-ngx Redis broker
+  paperless-redis:
+    container_name: paperless-redis
+    image: redis:7-alpine
+    restart: unless-stopped
+    networks:
+      homelab:
+
+  # Paperless-ngx - Document Management
+  paperless:
+    container_name: paperless
+    image: ghcr.io/paperless-ngx/paperless-ngx:latest
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    depends_on:
+      - paperless-db
+      - paperless-redis
+    environment:
+      PAPERLESS_REDIS: "redis://paperless-redis:6379"
+      PAPERLESS_DBHOST: paperless-db
+      PAPERLESS_DBNAME: paperless
+      PAPERLESS_DBUSER: paperless
+      PAPERLESS_DBPASS: "${PAPERLESS_DB_PASSWORD}"
+      PAPERLESS_SECRET_KEY: "${PAPERLESS_SECRET_KEY}"
+      PAPERLESS_TIME_ZONE: "America/Los_Angeles"
+      PAPERLESS_OCR_LANGUAGE: "eng"
+      PAPERLESS_URL: "http://172.16.0.20:8000"
+      USERMAP_UID: "1000"
+      USERMAP_GID: "1000"
+    volumes:
+      - ./paperless/data:/usr/src/paperless/data
+      - ./paperless/media:/usr/src/paperless/media
+      - ./paperless/consume:/usr/src/paperless/consume
+      - ./paperless/export:/usr/src/paperless/export
+    networks:
+      homelab:
+
+  # Syncthing - File Synchronization
+  syncthing:
+    container_name: syncthing
+    image: lscr.io/linuxserver/syncthing:latest
+    restart: unless-stopped
+    ports:
+      - "8384:8384"
+      - "22000:22000/tcp"
+      - "22000:22000/udp"
+      - "21027:21027/udp"
+    environment:
+      PUID: 1000
+      PGID: 1000
+      TZ: "America/Los_Angeles"
+    volumes:
+      - ./syncthing/config:/config
+      - /home/gr8monk3ys:/data/home:rw
+      - ./media:/data/media:rw
+    networks:
+      homelab:
+
+  # Prowlarr - Indexer Management
+  prowlarr:
+    container_name: prowlarr
+    image: lscr.io/linuxserver/prowlarr:latest
+    restart: unless-stopped
+    ports:
+      - "9696:9696"
+    environment:
+      PUID: 1000
+      PGID: 1000
+      TZ: "America/Los_Angeles"
+    volumes:
+      - ./prowlarr:/config
+    networks:
+      homelab:
+
+  # qBittorrent - Download Client
+  qbittorrent:
+    container_name: qbittorrent
+    image: lscr.io/linuxserver/qbittorrent:latest
+    restart: unless-stopped
+    ports:
+      - "8090:8080"
+      - "6881:6881"
+      - "6881:6881/udp"
+    environment:
+      PUID: 1000
+      PGID: 1000
+      TZ: "America/Los_Angeles"
+      WEBUI_PORT: 8080
+    volumes:
+      - ./qbittorrent:/config
+      - ./media/downloads:/downloads
+    networks:
+      homelab:
+
+  # Sonarr - TV Show Management
+  sonarr:
+    container_name: sonarr
+    image: lscr.io/linuxserver/sonarr:latest
+    restart: unless-stopped
+    ports:
+      - "8989:8989"
+    environment:
+      PUID: 1000
+      PGID: 1000
+      TZ: "America/Los_Angeles"
+    volumes:
+      - ./sonarr:/config
+      - ./media/tv:/tv
+      - ./media/downloads:/downloads
+    networks:
+      homelab:
+
+  # Radarr - Movie Management
+  radarr:
+    container_name: radarr
+    image: lscr.io/linuxserver/radarr:latest
+    restart: unless-stopped
+    ports:
+      - "7878:7878"
+    environment:
+      PUID: 1000
+      PGID: 1000
+      TZ: "America/Los_Angeles"
+    volumes:
+      - ./radarr:/config
+      - ./media/movies:/movies
+      - ./media/downloads:/downloads
+    networks:
+      homelab:
+
+  # Lidarr - Music Management
+  lidarr:
+    container_name: lidarr
+    image: lscr.io/linuxserver/lidarr:latest
+    restart: unless-stopped
+    ports:
+      - "8686:8686"
+    environment:
+      PUID: 1000
+      PGID: 1000
+      TZ: "America/Los_Angeles"
+    volumes:
+      - ./lidarr:/config
+      - ./media/music:/music
+      - ./media/downloads:/downloads
+    networks:
+      homelab:
+
+  # Readarr - NOTE: No ARM64 support. Use Calibre-Web for book management.
+  # readarr: (disabled - no arm64 build available)
+
+  # Calibre-Web - Ebook Library Browser
+  calibre-web:
+    container_name: calibre-web
+    image: lscr.io/linuxserver/calibre-web:latest
+    restart: unless-stopped
+    ports:
+      - "8083:8083"
+    environment:
+      PUID: 1000
+      PGID: 1000
+      TZ: "America/Los_Angeles"
+      DOCKER_MODS: "linuxserver/mods:universal-calibre"
+    volumes:
+      - ./calibre-web:/config
+      - ./media/books:/books
+    networks:
+      homelab:
+
+
+networks:
+  homelab:
+    driver: bridge

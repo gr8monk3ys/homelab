@@ -1,0 +1,18 @@
+title: Homelab Pi
+favicon: https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/raspberry-pi.png
+theme: dark
+color: zinc
+headerStyle: clean
+layout:
+  Network:
+    style: row
+    columns: 2
+  Monitoring:
+    style: row
+    columns: 1
+  Media & Content:
+    style: row
+    columns: 2
+  Productivity:
+    style: row
+    columns: 2

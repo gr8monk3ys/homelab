@@ -1,0 +1,41 @@
+- Network:
+    - Pi-hole:
+        icon: pi-hole.png
+        href: http://raspberrypi.local
+        description: DNS Ad Blocking
+        widget:
+          type: pihole
+          url: http://pihole
+    - WireGuard:
+        icon: wireguard.png
+        href: "#"
+        description: VPN Server
+
+- Monitoring:
+    - Uptime Kuma:
+        icon: uptime-kuma.png
+        href: http://raspberrypi.local:3001
+        description: Service Monitoring
+        widget:
+          type: uptimekuma
+          url: http://uptime-kuma:3001
+
+- Media & Content:
+    - Navidrome:
+        icon: navidrome.png
+        href: http://raspberrypi.local:4533
+        description: Music Streaming
+    - Yarr:
+        icon: yarr.png
+        href: http://raspberrypi.local:7070
+        description: RSS Reader
+
+- Productivity:
+    - Actual Budget:
+        icon: actual-budget.png
+        href: http://raspberrypi.local:5006
+        description: Personal Finance
+    - Mealie:
+        icon: mealie.png
+        href: http://raspberrypi.local:9925
+        description: Recipe Manager

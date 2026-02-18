@@ -1,0 +1,99 @@
+# ============================================================
+# Homelab .gitignore — keep secrets and data out of git
+# ============================================================
+
+# Secrets
+.env
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Pi-hole (contains API keys and settings)
+pihole/etc-pihole/
+
+# Nextcloud data (large, contains user files)
+nextcloud/data/
+
+# Media library (too large for git)
+media/
+
+# PostgreSQL data directories
+nextcloud/db/
+paperless/db/
+
+# Paperless documents and processed files
+paperless/data/
+paperless/media/
+
+# Prometheus time-series data
+prometheus/data/
+
+# Grafana database
+grafana/grafana.db
+
+# Squid cache
+squid/cache/
+
+# Wireguard private keys and peer configs (keep public configs only)
+wireguard/peer*/
+
+# Actual Budget data
+actual-budget/*.db
+
+# Syncthing index
+syncthing/config/index-v0.14.0.db*
+
+# Backup files
+*.bak
+*.bak2
+
+# OS noise
+.DS_Store
+Thumbs.db
+
+# Authelia TLS keys (root-owned)
+authelia/key.pem
+authelia/cert.pem
+authelia/*.pem
+
+# Dendrite data (large, permission-restricted)
+dendrite/data/
+
+# Grafana export dirs (permission-restricted)
+grafana/pdf/
+grafana/csv/
+grafana/png/
+
+# Binary databases and geo-IP data (auto-downloaded)
+*.mmdb
+crowdsec/data/
+qbittorrent/qBittorrent/GeoDB/
+
+# Grafana plugins (auto-installed by Grafana)
+grafana/plugins/
+
+# n8n database (data, not config)
+n8n/database.sqlite*
+
+# SQLite WAL/SHM files
+*.sqlite-wal
+*.sqlite-shm
+
+# Authelia root-owned runtime files
+authelia/notification.txt
+authelia/db.sqlite3
+
+# CrowdSec hub index (root-owned)
+crowdsec/config/hub/
+
+# Log files
+*.log
+*.txt
+logs/
+**/logs/
+
+# Database WAL/journal files (SQLite)
+*.db-wal
+*.db-shm
