@@ -584,6 +584,117 @@ services:
       homelab:
 
 
+  # ─────────────────────────────────────────────
+  # Jellyfin - Media Streaming
+  # ─────────────────────────────────────────────
+  jellyfin:
+    container_name: jellyfin
+    image: lscr.io/linuxserver/jellyfin:latest
+    restart: unless-stopped
+    ports:
+      - "8096:8096"
+    environment:
+      PUID: 1000
+      PGID: 1000
+      TZ: "America/Los_Angeles"
+      JELLYFIN_PublishedServerUrl: "http://172.16.0.20:8096"
+    volumes:
+      - ./jellyfin/config:/config
+      - ./media/tv:/data/tv:ro
+      - ./media/movies:/data/movies:ro
+      - ./media/music:/data/music:ro
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "44"
+      - "992"
+    networks:
+      homelab:
+
+  # ─────────────────────────────────────────────
+  # ntfy - Push Notifications
+  # ─────────────────────────────────────────────
+  ntfy:
+    container_name: ntfy
+    image: binwiederhier/ntfy:latest
+    restart: unless-stopped
+    command: serve
+    ports:
+      - "2586:80"
+    environment:
+      TZ: "America/Los_Angeles"
+      NTFY_BASE_URL: "http://172.16.0.20:2586"
+      NTFY_CACHE_FILE: "/var/cache/ntfy/cache.db"
+      NTFY_AUTH_FILE: "/var/lib/ntfy/auth.db"
+      NTFY_AUTH_DEFAULT_ACCESS: "read-write"
+    volumes:
+      - ./ntfy/cache:/var/cache/ntfy
+      - ./ntfy/data:/var/lib/ntfy
+    networks:
+      homelab:
+
+  # ─────────────────────────────────────────────
+  # Watchtower - Auto-update Docker containers
+  # ─────────────────────────────────────────────
+  watchtower:
+    container_name: watchtower
+    image: containrrr/watchtower:latest
+    restart: unless-stopped
+    environment:
+      TZ: "America/Los_Angeles"
+      DOCKER_API_VERSION: "1.44"
+      WATCHTOWER_SCHEDULE: "0 0 4 * * 0"
+      WATCHTOWER_CLEANUP: "true"
+      WATCHTOWER_INCLUDE_STOPPED: "false"
+      WATCHTOWER_NOTIFICATIONS: shoutrrr
+      WATCHTOWER_NOTIFICATION_URL: "generic+http://ntfy/watchtower?title=Watchtower+Update&priority=default"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      homelab:
+
+  # ─────────────────────────────────────────────
+  # Scrutiny - Disk health (S.M.A.R.T.) monitoring
+  # ─────────────────────────────────────────────
+  scrutiny:
+    container_name: scrutiny
+    image: ghcr.io/analogj/scrutiny:master-omnibus
+    restart: unless-stopped
+    ports:
+      - "8082:8080"
+    cap_add:
+      - SYS_RAWIO
+    volumes:
+      - /run/udev:/run/udev:ro
+      - ./scrutiny/config:/opt/scrutiny/config
+      - ./scrutiny/influxdb:/opt/scrutiny/influxdb
+    devices:
+      - /dev/mmcblk0:/dev/mmcblk0
+    networks:
+      homelab:
+
+  # ─────────────────────────────────────────────
+  # Speedtest Tracker - ISP speed monitoring
+  # ─────────────────────────────────────────────
+  speedtest-tracker:
+    container_name: speedtest-tracker
+    image: lscr.io/linuxserver/speedtest-tracker:latest
+    restart: unless-stopped
+    ports:
+      - "8765:80"
+    environment:
+      PUID: 1000
+      PGID: 1000
+      TZ: "America/Los_Angeles"
+      APP_KEY: ""
+      DB_CONNECTION: sqlite
+      SPEEDTEST_SCHEDULE: "0 */6 * * *"
+    volumes:
+      - ./speedtest-tracker:/config
+    networks:
+      homelab:
+
+
 networks:
   homelab:
     driver: bridge
