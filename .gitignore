@@ -97,3 +97,7 @@ logs/
 # Database WAL/journal files (SQLite)
 *.db-wal
 *.db-shm
+
+# NPM runtime data (committed via docker-compose service definition)
+npm/data/
+npm/letsencrypt/
