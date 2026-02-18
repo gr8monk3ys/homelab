@@ -1,1 +1,6 @@
 {"source": "file", "filename": "/does/not/exist", "labels": {"type": "syslog"}}
+---
+source: file
+filename: /var/log/suricata/eve.json
+labels:
+  type: suricata
