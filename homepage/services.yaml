@@ -1,11 +1,13 @@
 - Network:
     - Pi-hole:
         icon: pi-hole.png
-        href: http://raspberrypi.local
+        href: http://172.16.0.20/admin
         description: DNS Ad Blocking
         widget:
           type: pihole
           url: http://pihole
+          version: 6
+          key: pihole-admin
     - WireGuard:
         icon: wireguard.png
         href: "#"
@@ -14,28 +16,101 @@
 - Monitoring:
     - Uptime Kuma:
         icon: uptime-kuma.png
-        href: http://raspberrypi.local:3001
+        href: http://172.16.0.20:3001
         description: Service Monitoring
         widget:
           type: uptimekuma
           url: http://uptime-kuma:3001
+    - Grafana:
+        icon: grafana.png
+        href: https://grafana.lscaturchio.xyz
+        description: Metrics & Dashboards
+    - Scrutiny:
+        icon: scrutiny.png
+        href: http://172.16.0.20:8081
+        description: Disk Health
 
-- Media & Content:
-    - Navidrome:
-        icon: navidrome.png
-        href: http://raspberrypi.local:4533
-        description: Music Streaming
+- Media:
+    - Jellyfin:
+        icon: jellyfin.png
+        href: https://jellyfin.lscaturchio.xyz
+        description: Media Server
+        widget:
+          type: jellyfin
+          url: http://jellyfin:8096
+          key: 05de56e9ba5645a68a26c75b2af05576
+    - Radarr:
+        icon: radarr.png
+        href: http://172.16.0.20:7878
+        description: Movie Manager
+        widget:
+          type: radarr
+          url: http://radarr:7878
+          key: 25a3a496ef324940b8b2e9b05fcca817
+    - Sonarr:
+        icon: sonarr.png
+        href: http://172.16.0.20:8989
+        description: TV Manager
+        widget:
+          type: sonarr
+          url: http://sonarr:8989
+          key: e85702ff56eb44c3a21dfeea0b857494
+    - Prowlarr:
+        icon: prowlarr.png
+        href: http://172.16.0.20:9696
+        description: Indexer Manager
+        widget:
+          type: prowlarr
+          url: http://prowlarr:9696
+          key: 2c73f7d540a448978a2ef55fe15fa4ef
+    - qBittorrent:
+        icon: qbittorrent.png
+        href: http://172.16.0.20:8080
+        description: Torrent Client
+        widget:
+          type: qbittorrent
+          url: http://qbittorrent:8080
     - Yarr:
         icon: yarr.png
-        href: http://raspberrypi.local:7070
+        href: http://172.16.0.20:7070
         description: RSS Reader
 
 - Productivity:
+    - Vaultwarden:
+        icon: vaultwarden.png
+        href: https://vault.lscaturchio.xyz
+        description: Password Manager
+    - Nextcloud:
+        icon: nextcloud.png
+        href: https://cloud.lscaturchio.xyz
+        description: File Sync & Storage
+    - Paperless:
+        icon: paperless-ngx.png
+        href: https://paper.lscaturchio.xyz
+        description: Document Management
     - Actual Budget:
         icon: actual-budget.png
-        href: http://raspberrypi.local:5006
+        href: http://172.16.0.20:5006
         description: Personal Finance
-    - Mealie:
-        icon: mealie.png
-        href: http://raspberrypi.local:9925
-        description: Recipe Manager
+    - FreshRSS:
+        icon: freshrss.png
+        href: http://172.16.0.20:8100
+        description: RSS Aggregator
+    - n8n:
+        icon: n8n.png
+        href: https://n8n.lscaturchio.xyz
+        description: Workflow Automation
+    - Calibre-Web:
+        icon: calibre-web.png
+        href: http://172.16.0.20:8083
+        description: eBook Library
+
+- Security:
+    - CrowdSec:
+        icon: crowdsec.png
+        href: "#"
+        description: Intrusion Prevention
+    - Authelia:
+        icon: authelia.png
+        href: http://172.16.0.20:9091
+        description: SSO & 2FA
