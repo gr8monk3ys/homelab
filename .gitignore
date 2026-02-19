@@ -101,3 +101,56 @@ logs/
 # NPM runtime data (committed via docker-compose service definition)
 npm/data/
 npm/letsencrypt/
+
+# Runtime PID files
+*.pid
+lidarr/*.pid
+radarr/*.pid
+sonarr/*.pid
+
+# Prowlarr auto-updated indexer definitions (managed by Prowlarr itself)
+prowlarr/Definitions/
+
+# qBittorrent torrent data and volatile configs
+qbittorrent/qBittorrent/BT_backup/
+qbittorrent/qBittorrent/qBittorrent-data.conf
+
+# Radarr media covers (auto-downloaded)
+radarr/MediaCover/
+
+# Sonarr crash reports
+sonarr/Sentry/
+
+# Unbound DNSSEC root key (auto-updated)
+unbound/var/root.key
+
+# Grafana runtime (plugins auto-installed, sessions)
+grafana/plugins/
+grafana/csv/
+grafana/pdf/
+grafana/png/
+
+# Jellyfin runtime data (cache, logs, transcodes)
+jellyfin/config/cache/
+jellyfin/config/log/
+jellyfin/config/data/
+jellyfin/config/root/
+
+# Scrutiny InfluxDB data (time-series, auto-rebuilt)
+scrutiny/influxdb/
+
+# Speedtest Tracker runtime (sqlite db, keys, nginx cache)
+speedtest-tracker/database.sqlite*
+speedtest-tracker/keys/
+speedtest-tracker/log/
+speedtest-tracker/nginx/
+speedtest-tracker/www/
+
+# Jellyfin dotfiles and runtime configs
+jellyfin/config/.aspnet/
+jellyfin/config/.cache/
+jellyfin/config/.jellyfin-config
+jellyfin/config/database.xml
+
+# Lidarr crash reports
+lidarr/Sentry/
