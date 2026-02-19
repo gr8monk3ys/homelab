@@ -114,43 +114,6 @@ services:
     networks:
       homelab:
 
-  # ===================
-  # Navidrome - Music Streaming
-  # ===================
-  navidrome:
-    container_name: navidrome
-    image: deluan/navidrome:latest
-    restart: unless-stopped
-    ports:
-      - "4533:4533"
-    environment:
-      ND_SCANSCHEDULE: "1h"
-      ND_LOGLEVEL: "info"
-      ND_SESSIONTIMEOUT: "24h"
-    volumes:
-      - ./navidrome/data:/data
-      - ./navidrome/music:/music:ro
-    networks:
-      homelab:
-
-  # ===================
-  # Mealie - Recipe Manager
-  # ===================
-  mealie:
-    container_name: mealie
-    image: ghcr.io/mealie-recipes/mealie:latest
-    restart: unless-stopped
-    ports:
-      - "9925:9000"
-    environment:
-      ALLOW_SIGNUP: "true"
-      TZ: "America/Los_Angeles"
-      BASE_URL: "http://172.16.0.20:9925"
-    volumes:
-      - ./mealie:/app/data
-    networks:
-      homelab:
-
   # Phase 1: Unbound - Recursive DNS
   unbound:
     container_name: unbound
@@ -271,21 +234,6 @@ services:
     networks:
       homelab:
 
-  # Phase 13: SearXNG - Private Search Engine
-  searxng:
-    container_name: searxng
-    image: searxng/searxng:latest
-    restart: unless-stopped
-    ports:
-      - "4000:8080"
-    environment:
-      SEARXNG_SECRET: "${SEARXNG_SECRET_KEY}"
-      SEARXNG_BASE_URL: "http://172.16.0.20:4000/"
-    volumes:
-      - ./searxng:/etc/searxng
-    networks:
-      homelab:
-
   # Phase 14: Nextcloud DB
   nextcloud-db:
     container_name: nextcloud-db
@@ -322,20 +270,6 @@ services:
     networks:
       homelab:
 
-  # Phase 16: Matrix/Dendrite - Encrypted Messaging
-  dendrite:
-    container_name: dendrite
-    image: matrixdotorg/dendrite-monolith:latest
-    restart: unless-stopped
-    ports:
-      - "8008:8008"
-      - "8448:8448"
-    volumes:
-      - ./dendrite:/etc/dendrite
-      - ./dendrite/data:/var/dendrite
-    networks:
-      homelab:
-
   # Phase 19: Tor Proxy
   tor:
     container_name: tor
@@ -345,20 +279,6 @@ services:
       - "9050:9050"
     networks:
       homelab:
-
-  # Phase 20: Squid HTTP Proxy
-  squid:
-    container_name: squid
-    image: ubuntu/squid:latest
-    restart: unless-stopped
-    ports:
-      - "3128:3128"
-    volumes:
-      - ./squid/squid.conf:/etc/squid/squid.conf:ro
-      - ./squid/cache:/var/spool/squid
-    networks:
-      homelab:
-
 
   # n8n - Workflow Automation
   n8n:
@@ -565,7 +485,6 @@ services:
     networks:
       homelab:
 
-
   # ===========================
   # Nginx Proxy Manager
   # ===========================
@@ -582,7 +501,6 @@ services:
       - ./npm/letsencrypt:/etc/letsencrypt
     networks:
       homelab:
-
 
   # ─────────────────────────────────────────────
   # Jellyfin - Media Streaming
@@ -693,7 +611,6 @@ services:
       - ./speedtest-tracker:/config
     networks:
       homelab:
-
 
 networks:
   homelab:
