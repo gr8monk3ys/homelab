@@ -31,4 +31,4 @@ ops-restore-drill:
 	@bash $(REPO_DIR)/scripts/ops/pi_restore_drill.sh
 
 ops-timers:
-	@ssh pi 'systemctl --user list-timers --all | grep -E "pi-state-snapshot|zeroclaw-health|pi-secrets-backup" || true'
+	@ssh pi 'systemctl --user list-timers --all | grep -E "pi-state-snapshot|zeroclaw-health|pi-secrets-backup|pi-restore-drill" || true'

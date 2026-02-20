@@ -1,10 +1,11 @@
 # Pi-Lab Automation
 
-This repository now includes automation for two recurring operations:
+This repository now includes automation for recurring operations:
 
 - Daily Raspberry Pi state snapshots committed to `snapshots/raspberrypi/`
 - ZeroClaw health monitoring with alerting (service restarts, doctor failures, Telegram health)
 - Encrypted secret backups (`~/.zeroclaw` + `~/homelab/.env`) pushed off-device to branch `secure-backups`
+- Monthly restore drill verification (decrypt + extract + integrity checks) with failure alerting
 
 ## Scripts
 
@@ -14,8 +15,10 @@ This repository now includes automation for two recurring operations:
 - `scripts/ops/pi_restore_drill.sh`
 - `scripts/ops/pi_zeroclaw_logs.sh`
 - `scripts/backup/bootstrap_backup_passphrase.sh`
+- `scripts/backup/restore_drill_local.sh`
 - `scripts/backup/encrypted_offsite_backup.sh`
 - `scripts/backup/decrypt_sensitive_backup.sh`
+- `scripts/monitor/pi_restore_drill_check.sh`
 - `scripts/monitor/zeroclaw_health_check.sh`
 - `scripts/install_automation.sh`
 
@@ -27,6 +30,8 @@ This repository now includes automation for two recurring operations:
 - `scripts/systemd/zeroclaw-health.timer`
 - `scripts/systemd/pi-secrets-backup.service`
 - `scripts/systemd/pi-secrets-backup.timer`
+- `scripts/systemd/pi-restore-drill.service`
+- `scripts/systemd/pi-restore-drill.timer`
 
 ## Install On Raspberry Pi
 
@@ -46,6 +51,7 @@ cd ~/homelab
 - Snapshot timer: daily at `02:30` local time (`RandomizedDelaySec=10m`)
 - Health timer: every `5 minutes`
 - Secret backup timer: daily at `03:15` local time (`RandomizedDelaySec=15m`)
+- Restore drill timer: monthly on day 1 at `04:45` local time (`RandomizedDelaySec=30m`)
 
 ## Alert Delivery
 
@@ -58,6 +64,7 @@ Override via `.env`:
 ```dotenv
 PI_LAB_ALERT_URL=http://127.0.0.1:2586/pi-lab-alerts
 PI_LAB_ALERT_REPEAT_SECONDS=3600
+PI_LAB_RESTORE_DRILL_NOTIFY_SUCCESS=false
 ```
 
 ## Snapshot Push Behavior
@@ -115,6 +122,9 @@ PI_LAB_BACKUP_KEEP_DAYS=30
 
 # Run restore drill against latest encrypted backup (Pi-side decrypt/extract)
 ./scripts/ops/pi_restore_drill.sh
+
+# Monthly restore drill check script (called by systemd service)
+./scripts/monitor/pi_restore_drill_check.sh
 
 # Decrypt an offsite backup (example)
 ./scripts/backup/decrypt_sensitive_backup.sh \

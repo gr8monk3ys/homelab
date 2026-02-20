@@ -91,7 +91,7 @@ ls -la /tmp/pi-restore
 cd ~/homelab
 ./scripts/backup/bootstrap_backup_passphrase.sh
 ./scripts/install_automation.sh
-systemctl --user list-timers --all | grep -E 'pi-state-snapshot|zeroclaw-health|pi-secrets-backup'
+systemctl --user list-timers --all | grep -E 'pi-state-snapshot|zeroclaw-health|pi-secrets-backup|pi-restore-drill'
 ```
 
 ## 6. Validation Checklist
@@ -112,6 +112,10 @@ ls -la ~/homelab/snapshots/raspberrypi/latest
 # Secret backup trigger
 systemctl --user start pi-secrets-backup.service
 systemctl --user status pi-secrets-backup.service --no-pager -n 40
+
+# Restore drill trigger
+systemctl --user start pi-restore-drill.service
+systemctl --user status pi-restore-drill.service --no-pager -n 40
 
 # Restore drill from laptop (if ssh alias `pi` exists)
 make -C ~/code/pi-lab ops-restore-drill
