@@ -45,16 +45,11 @@ else
   issues+=("unable to parse restart counts (prev=$prev_restarts current=$restart_count)")
 fi
 
-doctor_summary_line="$(printf '%s\n' "$doctor_out" | grep -E 'Summary: [0-9]+ ok, [0-9]+ warnings?, [0-9]+ errors?' | tail -n 1 || true)"
-doctor_errors="$(printf '%s\n' "$doctor_summary_line" | sed -E 's/.* ([0-9]+) errors?.*/\1/' || true)"
-if [[ -z "$doctor_errors" || ! "$doctor_errors" =~ ^[0-9]+$ ]]; then
-  if printf '%s\n' "$doctor_out" | grep -q '❌'; then
-    issues+=("zeroclaw doctor reported failures")
-  fi
-else
-  if (( doctor_errors > 0 )); then
-    issues+=("zeroclaw doctor reports $doctor_errors errors")
-  fi
+doctor_error_lines="$(printf '%s\n' "$doctor_out" | grep '❌' || true)"
+doctor_hard_failures="$(printf '%s\n' "$doctor_error_lines" \
+  | grep -Ev 'scheduler unhealthy \(ok=true|channel:telegram stale \(ok=true' || true)"
+if [[ -n "$doctor_hard_failures" ]]; then
+  issues+=("zeroclaw doctor reported hard failures")
 fi
 
 if ! printf '%s\n' "$channel_out" | grep -Eq 'Telegram[[:space:]]+healthy'; then
