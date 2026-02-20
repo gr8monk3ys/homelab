@@ -9,6 +9,8 @@ This repository now includes automation for two recurring operations:
 
 - `scripts/ops/capture_pi_state.sh`
 - `scripts/ops/capture_and_commit_snapshot.sh`
+- `scripts/ops/open_pi_gateway_tunnel.sh`
+- `scripts/ops/pi_zeroclaw_logs.sh`
 - `scripts/monitor/zeroclaw_health_check.sh`
 - `scripts/install_automation.sh`
 
@@ -68,4 +70,19 @@ PI_LAB_SNAPSHOT_AUTO_PUSH=true
 
 # Health check (returns non-zero on failure)
 ./scripts/monitor/zeroclaw_health_check.sh
+
+# Open local tunnel to Pi gateway + ntfy
+./scripts/ops/open_pi_gateway_tunnel.sh
+
+# Tail zeroclaw daemon logs from laptop
+./scripts/ops/pi_zeroclaw_logs.sh
 ```
+
+## Local SSH Aliases
+
+Recommended local aliases in `~/.ssh/config`:
+
+- `pi`: standard shell access to `172.16.0.20:2222`
+- `pi-gw`: same host plus local forwards
+  - `127.0.0.1:13011 -> Pi 127.0.0.1:3011` (ZeroClaw gateway)
+  - `127.0.0.1:12586 -> Pi 127.0.0.1:2586` (ntfy)
