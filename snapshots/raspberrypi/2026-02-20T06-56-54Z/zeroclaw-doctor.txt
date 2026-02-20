@@ -1,0 +1,30 @@
+[2m2026-02-20T06:56:54.773734Z[0m [32m INFO[0m [2mzeroclaw::config::schema[0m[2m:[0m Config loaded [3mpath[0m[2m=[0m/home/gr8monk3ys/.zeroclaw/config.toml [3mworkspace[0m[2m=[0m/home/gr8monk3ys/.zeroclaw/workspace [3msource[0m[2m=[0m"default" [3minitialized[0m[2m=[0mfalse
+🩺 ZeroClaw Doctor (enhanced)
+
+  [config]
+    ✅ config file: /home/gr8monk3ys/.zeroclaw/config.toml
+    ✅ provider "openrouter" is valid
+    ✅ API key configured
+    ✅ default model: openrouter/auto
+    ✅ temperature 0.7 (valid range 0.0–2.0)
+    ✅ gateway port: 3011
+    ✅ at least one channel configured
+  [workspace]
+    ✅ directory exists: /home/gr8monk3ys/.zeroclaw/workspace
+    ✅ directory is writable
+    ✅ disk space: 68083 MB available
+    ✅ SOUL.md present
+    ✅ AGENTS.md present
+  [daemon]
+    ✅ heartbeat fresh (0s ago)
+    ❌ scheduler unhealthy (ok=true, age=1315s)
+    ❌ channel:telegram stale (ok=true, age=1315s)
+    ⚠️  1 channels, 1 stale
+  [environment]
+    ✅ git: git version 2.47.3
+    ✅ shell: /usr/bin/zsh
+    ✅ home directory env set
+    ✅ curl: curl 8.14.1 (aarch64-unknown-linux-gnu) libcurl/8.14.1 OpenS…
+
+  Summary: 17 ok, 1 warnings, 2 errors
+  💡 Fix the errors above, then run `zeroclaw doctor` again.
