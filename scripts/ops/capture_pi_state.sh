@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DIR="${REPO_DIR:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
+SNAP_ROOT="${SNAP_ROOT:-$REPO_DIR/snapshots/raspberrypi}"
+TIMESTAMP="${TIMESTAMP:-$(date -u +%Y-%m-%dT%H-%M-%SZ)}"
+SNAP_DIR="$SNAP_ROOT/$TIMESTAMP"
+HOSTNAME_STR="$(hostname)"
+
+usage() {
+  cat <<USAGE
+Usage: $(basename "$0") [--timestamp RFC3339-safe] [--repo-dir PATH] [--snapshot-root PATH]
+
+Captures a sanitized Raspberry Pi state snapshot into:
+  snapshots/raspberrypi/<timestamp>/
+USAGE
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --timestamp)
+      TIMESTAMP="$2"
+      SNAP_DIR="$SNAP_ROOT/$TIMESTAMP"
+      shift 2
+      ;;
+    --repo-dir)
+      REPO_DIR="$2"
+      SNAP_ROOT="$REPO_DIR/snapshots/raspberrypi"
+      SNAP_DIR="$SNAP_ROOT/$TIMESTAMP"
+      shift 2
+      ;;
+    --snapshot-root)
+      SNAP_ROOT="$2"
+      SNAP_DIR="$SNAP_ROOT/$TIMESTAMP"
+      shift 2
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "unknown argument: $1" >&2
+      usage
+      exit 1
+      ;;
+  esac
+done
+
+mkdir -p "$SNAP_DIR"
+
+echo "$HOSTNAME_STR" > "$SNAP_DIR/hostname.txt"
+date -Is > "$SNAP_DIR/captured_at.txt"
+uname -a > "$SNAP_DIR/uname.txt"
+cat /etc/os-release > "$SNAP_DIR/os-release.txt"
+{
+  uptime -p
+  echo
+  free -h
+  echo
+  df -h /
+} > "$SNAP_DIR/resources.txt"
+ip -brief addr > "$SNAP_DIR/network-interfaces.txt"
+
+if command -v docker >/dev/null 2>&1; then
+  docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}' > "$SNAP_DIR/docker-ps.txt" || true
+else
+  echo "docker not installed" > "$SNAP_DIR/docker-ps.txt"
+fi
+
+if command -v zeroclaw >/dev/null 2>&1; then
+  zeroclaw doctor > "$SNAP_DIR/zeroclaw-doctor.txt" 2>&1 || true
+  zeroclaw channel doctor > "$SNAP_DIR/zeroclaw-channel-doctor.txt" 2>&1 || true
+  zeroclaw channel list > "$SNAP_DIR/zeroclaw-channel-list.txt" 2>&1 || true
+else
+  echo "zeroclaw not installed" > "$SNAP_DIR/zeroclaw-doctor.txt"
+  echo "zeroclaw not installed" > "$SNAP_DIR/zeroclaw-channel-doctor.txt"
+  echo "zeroclaw not installed" > "$SNAP_DIR/zeroclaw-channel-list.txt"
+fi
+
+if systemctl --user list-unit-files >/dev/null 2>&1; then
+  {
+    systemctl --user is-enabled zeroclaw.service || true
+    systemctl --user is-active zeroclaw.service || true
+    systemctl --user status zeroclaw.service --no-pager -n 80 || true
+  } > "$SNAP_DIR/zeroclaw-service-status.txt"
+else
+  echo "systemd user session not available" > "$SNAP_DIR/zeroclaw-service-status.txt"
+fi
+
+if [[ -f "$HOME/.zeroclaw/config.toml" ]]; then
+  sed -E 's/(^api_key[[:space:]]*=[[:space:]]*").*(")/\1REDACTED\2/' "$HOME/.zeroclaw/config.toml" \
+    | sed -E 's/(^bot_token[[:space:]]*=[[:space:]]*").*(")/\1REDACTED\2/' \
+    > "$SNAP_DIR/zeroclaw-config.redacted.toml"
+else
+  echo "~/.zeroclaw/config.toml not found" > "$SNAP_DIR/zeroclaw-config.redacted.toml"
+fi
+
+{
+  ls -1 /etc/apt/sources.list.d 2>/dev/null || true
+  echo
+  for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+    [[ -f "$f" ]] || continue
+    echo "===== $f ====="
+    sed -n '1,200p' "$f"
+    echo
+  done
+} > "$SNAP_DIR/apt-sources.txt"
+
+cat > "$SNAP_DIR/README.md" <<README
+# Raspberry Pi State Snapshot
+
+- Host: $HOSTNAME_STR
+- Captured at: $(cat "$SNAP_DIR/captured_at.txt")
+- Snapshot path: snapshots/raspberrypi/$TIMESTAMP
+
+## Redaction
+
+- OpenRouter/API key values are replaced with `REDACTED`
+- Telegram bot token values are replaced with `REDACTED`
+README
+
+ln -sfn "$TIMESTAMP" "$SNAP_ROOT/latest"
+
+echo "$SNAP_DIR"
