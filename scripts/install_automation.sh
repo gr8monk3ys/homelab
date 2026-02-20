@@ -18,11 +18,15 @@ render_unit "$UNIT_SRC_DIR/pi-state-snapshot.service" "$UNIT_DST_DIR/pi-state-sn
 cp "$UNIT_SRC_DIR/pi-state-snapshot.timer" "$UNIT_DST_DIR/"
 render_unit "$UNIT_SRC_DIR/zeroclaw-health.service" "$UNIT_DST_DIR/zeroclaw-health.service"
 cp "$UNIT_SRC_DIR/zeroclaw-health.timer" "$UNIT_DST_DIR/"
+render_unit "$UNIT_SRC_DIR/pi-secrets-backup.service" "$UNIT_DST_DIR/pi-secrets-backup.service"
+cp "$UNIT_SRC_DIR/pi-secrets-backup.timer" "$UNIT_DST_DIR/"
 
 systemctl --user daemon-reload
 systemctl --user enable --now pi-state-snapshot.timer
 systemctl --user enable --now zeroclaw-health.timer
+systemctl --user enable --now pi-secrets-backup.timer
 systemctl --user start zeroclaw-health.service || true
+systemctl --user start pi-secrets-backup.service || true
 
 echo "Installed timers:"
-systemctl --user list-timers --all | grep -E 'pi-state-snapshot|zeroclaw-health' || true
+systemctl --user list-timers --all | grep -E 'pi-state-snapshot|zeroclaw-health|pi-secrets-backup' || true

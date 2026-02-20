@@ -4,6 +4,7 @@ This repository now includes automation for two recurring operations:
 
 - Daily Raspberry Pi state snapshots committed to `snapshots/raspberrypi/`
 - ZeroClaw health monitoring with alerting (service restarts, doctor failures, Telegram health)
+- Encrypted secret backups (`~/.zeroclaw` + `~/homelab/.env`) pushed off-device to branch `secure-backups`
 
 ## Scripts
 
@@ -11,6 +12,9 @@ This repository now includes automation for two recurring operations:
 - `scripts/ops/capture_and_commit_snapshot.sh`
 - `scripts/ops/open_pi_gateway_tunnel.sh`
 - `scripts/ops/pi_zeroclaw_logs.sh`
+- `scripts/backup/bootstrap_backup_passphrase.sh`
+- `scripts/backup/encrypted_offsite_backup.sh`
+- `scripts/backup/decrypt_sensitive_backup.sh`
 - `scripts/monitor/zeroclaw_health_check.sh`
 - `scripts/install_automation.sh`
 
@@ -20,6 +24,8 @@ This repository now includes automation for two recurring operations:
 - `scripts/systemd/pi-state-snapshot.timer`
 - `scripts/systemd/zeroclaw-health.service`
 - `scripts/systemd/zeroclaw-health.timer`
+- `scripts/systemd/pi-secrets-backup.service`
+- `scripts/systemd/pi-secrets-backup.timer`
 
 ## Install On Raspberry Pi
 
@@ -27,6 +33,10 @@ Run from the pi-lab checkout on the Pi (`~/homelab`):
 
 ```bash
 cd ~/homelab
+# one-time: generate backup passphrase in .env if missing
+./scripts/backup/bootstrap_backup_passphrase.sh
+
+# install/enable all timers
 ./scripts/install_automation.sh
 ```
 
@@ -34,6 +44,7 @@ cd ~/homelab
 
 - Snapshot timer: daily at `02:30` local time (`RandomizedDelaySec=10m`)
 - Health timer: every `5 minutes`
+- Secret backup timer: daily at `03:15` local time (`RandomizedDelaySec=15m`)
 
 ## Alert Delivery
 
@@ -59,6 +70,27 @@ You can also set:
 PI_LAB_SNAPSHOT_AUTO_PUSH=true
 ```
 
+## Encrypted Offsite Secret Backups
+
+Backup scope:
+
+- `~/.zeroclaw` (runtime config/state)
+- `~/homelab/.env` (infrastructure secrets)
+
+Encryption:
+
+- Symmetric GPG AES256 with `PI_LAB_BACKUP_PASSPHRASE`
+- Off-device destination: `origin` branch `secure-backups`
+- Path format: `secure-backups/<hostname>/...`
+
+Required `.env` values:
+
+```dotenv
+PI_LAB_BACKUP_PASSPHRASE=change-me
+PI_LAB_BACKUP_BRANCH=secure-backups
+PI_LAB_BACKUP_KEEP_DAYS=30
+```
+
 ## Manual Commands
 
 ```bash
@@ -76,6 +108,26 @@ PI_LAB_SNAPSHOT_AUTO_PUSH=true
 
 # Tail zeroclaw daemon logs from laptop
 ./scripts/ops/pi_zeroclaw_logs.sh
+
+# Run encrypted secret backup now
+./scripts/backup/encrypted_offsite_backup.sh
+
+# Decrypt an offsite backup (example)
+./scripts/backup/decrypt_sensitive_backup.sh \
+  secure-backups/raspberrypi/pi-sensitive-<timestamp>.tar.gz.gpg \
+  --extract /tmp/pi-restore
+```
+
+## Make Targets (from laptop)
+
+```bash
+cd ~/code/pi-lab
+make ops-tunnel
+make ops-logs
+make ops-health
+make ops-snapshot
+make ops-backup
+make ops-timers
 ```
 
 ## Local SSH Aliases

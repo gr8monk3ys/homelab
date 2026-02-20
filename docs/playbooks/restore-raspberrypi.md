@@ -48,7 +48,7 @@ cd zeroclaw
 - Provider: `openrouter`
 - Model: `openrouter/auto`
 - Telegram: configure bot token and allowlist your user ID
-- Gateway host/port: `127.0.0.1:3001`
+- Gateway host/port: `127.0.0.1:3011`
 
 Verify:
 
@@ -65,15 +65,36 @@ zeroclaw service start
 zeroclaw service status
 ```
 
-## 4. Re-enable Pi-Lab Automation
+## 4. Restore Encrypted Secret Backup (Optional but Recommended)
+
+Encrypted backups are stored in branch `secure-backups` under:
+
+`secure-backups/<hostname>/pi-sensitive-<timestamp>.tar.gz.gpg`
+
+On a trusted machine with the backup passphrase:
+
+```bash
+git clone --branch secure-backups --single-branch https://github.com/gr8monk3ys/pi-lab.git ~/pi-lab-secure-backups
+cd ~/homelab
+export PI_LAB_BACKUP_PASSPHRASE='<your-passphrase>'
+./scripts/backup/decrypt_sensitive_backup.sh \
+  ~/pi-lab-secure-backups/secure-backups/raspberrypi/<backup-file>.tar.gz.gpg \
+  --extract /tmp/pi-restore
+
+# Review before applying:
+ls -la /tmp/pi-restore
+```
+
+## 5. Re-enable Pi-Lab Automation
 
 ```bash
 cd ~/homelab
+./scripts/backup/bootstrap_backup_passphrase.sh
 ./scripts/install_automation.sh
-systemctl --user list-timers --all | grep -E 'pi-state-snapshot|zeroclaw-health'
+systemctl --user list-timers --all | grep -E 'pi-state-snapshot|zeroclaw-health|pi-secrets-backup'
 ```
 
-## 5. Validation Checklist
+## 6. Validation Checklist
 
 ```bash
 # Docker stack
@@ -87,9 +108,13 @@ zeroclaw channel doctor
 # Snapshot capture
 ~/homelab/scripts/ops/capture_pi_state.sh
 ls -la ~/homelab/snapshots/raspberrypi/latest
+
+# Secret backup trigger
+systemctl --user start pi-secrets-backup.service
+systemctl --user status pi-secrets-backup.service --no-pager -n 40
 ```
 
-## 6. Optional SSH Convenience (from your laptop)
+## 7. Optional SSH Convenience (from your laptop)
 
 Add this host alias to `~/.ssh/config`:
 
