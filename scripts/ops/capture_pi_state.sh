@@ -116,8 +116,8 @@ cat > "$SNAP_DIR/README.md" <<README
 
 ## Redaction
 
-- OpenRouter/API key values are replaced with `REDACTED`
-- Telegram bot token values are replaced with `REDACTED`
+- OpenRouter/API key values are replaced with REDACTED
+- Telegram bot token values are replaced with REDACTED
 README
 
 ln -sfn "$TIMESTAMP" "$SNAP_ROOT/latest"
