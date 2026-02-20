@@ -21,10 +21,10 @@ ops-health:
 	@ssh pi 'export PATH="$$HOME/.cargo/bin:$$PATH"; zeroclaw doctor; zeroclaw channel doctor'
 
 ops-snapshot:
-	@ssh pi 'systemctl --user start pi-state-snapshot.service; systemctl --user status pi-state-snapshot.service --no-pager -n 40'
+	@ssh pi 'set -e; unit=pi-state-snapshot.service; systemctl --user start "$$unit"; result=$$(systemctl --user show "$$unit" --property=Result --value); systemctl --user status "$$unit" --no-pager -n 40 || true; test "$$result" = "success"'
 
 ops-backup:
-	@ssh pi 'systemctl --user start pi-secrets-backup.service; systemctl --user status pi-secrets-backup.service --no-pager -n 50'
+	@ssh pi 'set -e; unit=pi-secrets-backup.service; systemctl --user start "$$unit"; result=$$(systemctl --user show "$$unit" --property=Result --value); systemctl --user status "$$unit" --no-pager -n 50 || true; test "$$result" = "success"'
 
 ops-timers:
 	@ssh pi 'systemctl --user list-timers --all | grep -E "pi-state-snapshot|zeroclaw-health|pi-secrets-backup" || true'
