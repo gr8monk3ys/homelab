@@ -154,3 +154,8 @@ jellyfin/config/database.xml
 
 # Lidarr crash reports
 lidarr/Sentry/
+
+# Snapshot artifacts (allow committed machine-state capture docs)
+!snapshots/
+!snapshots/**/
+!snapshots/**/*.txt
