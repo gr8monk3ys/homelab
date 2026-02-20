@@ -33,8 +33,12 @@ send_alert() {
     "$ALERT_URL" >/dev/null 2>&1
 }
 
-run_out=""
-if run_out="$("$REPO_DIR/scripts/backup/restore_drill_local.sh" 2>&1)"; then
+set +e
+run_out="$("$REPO_DIR/scripts/backup/restore_drill_local.sh" 2>&1)"
+status=$?
+set -e
+
+if [[ "$status" -eq 0 ]]; then
   printf '%s\n' "$run_out"
   if [[ "$NOTIFY_SUCCESS" == "true" ]]; then
     success_msg="[pi-lab] Restore drill passed on ${HOSTNAME_STR} at $(date -Is)"
@@ -45,7 +49,6 @@ if run_out="$("$REPO_DIR/scripts/backup/restore_drill_local.sh" 2>&1)"; then
   exit 0
 fi
 
-status=$?
 printf '%s\n' "$run_out" >&2
 
 failure_msg="[pi-lab] Restore drill FAILED on ${HOSTNAME_STR} at $(date -Is) (exit=${status})"
