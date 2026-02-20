@@ -11,6 +11,7 @@ This repository now includes automation for two recurring operations:
 - `scripts/ops/capture_pi_state.sh`
 - `scripts/ops/capture_and_commit_snapshot.sh`
 - `scripts/ops/open_pi_gateway_tunnel.sh`
+- `scripts/ops/pi_restore_drill.sh`
 - `scripts/ops/pi_zeroclaw_logs.sh`
 - `scripts/backup/bootstrap_backup_passphrase.sh`
 - `scripts/backup/encrypted_offsite_backup.sh`
@@ -112,6 +113,9 @@ PI_LAB_BACKUP_KEEP_DAYS=30
 # Run encrypted secret backup now
 ./scripts/backup/encrypted_offsite_backup.sh
 
+# Run restore drill against latest encrypted backup (Pi-side decrypt/extract)
+./scripts/ops/pi_restore_drill.sh
+
 # Decrypt an offsite backup (example)
 ./scripts/backup/decrypt_sensitive_backup.sh \
   secure-backups/raspberrypi/pi-sensitive-<timestamp>.tar.gz.gpg \
@@ -127,6 +131,7 @@ make ops-logs
 make ops-health
 make ops-snapshot
 make ops-backup
+make ops-restore-drill
 make ops-timers
 ```
 

@@ -112,6 +112,9 @@ ls -la ~/homelab/snapshots/raspberrypi/latest
 # Secret backup trigger
 systemctl --user start pi-secrets-backup.service
 systemctl --user status pi-secrets-backup.service --no-pager -n 40
+
+# Restore drill from laptop (if ssh alias `pi` exists)
+make -C ~/code/pi-lab ops-restore-drill
 ```
 
 ## 7. Optional SSH Convenience (from your laptop)
