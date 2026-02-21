@@ -25,7 +25,7 @@ if [[ -z "$PASSPHRASE" ]]; then
   exit 1
 fi
 
-for cmd in git gpg sha256sum tar docker; do
+for cmd in git gpg sha256sum tar docker awk; do
   command -v "$cmd" >/dev/null 2>&1 || { echo "required command missing: $cmd" >&2; exit 1; }
 done
 
@@ -50,40 +50,59 @@ if [[ ! -f "$LATEST_PATH" ]]; then
   exit 1
 fi
 
-LATEST_FILE="$(awk -F= '/^file=/{print $2}' "$LATEST_PATH")"
+FORMAT="$(awk -F= '/^format=/{print $2}' "$LATEST_PATH")"
 CHECKSUM_FILE="$(awk -F= '/^checksum=/{print $2}' "$LATEST_PATH")"
 SOURCE_SNAPSHOT="$(awk -F= '/^source_snapshot=/{print $2}' "$LATEST_PATH")"
+PARTS_CSV="$(awk -F= '/^parts=/{print $2}' "$LATEST_PATH")"
+LEGACY_FILE="$(awk -F= '/^file=/{print $2}' "$LATEST_PATH")"
 
-if [[ -z "$LATEST_FILE" || -z "$CHECKSUM_FILE" ]]; then
-  echo "invalid LATEST-mastodon.txt in $LATEST_PATH" >&2
+if [[ -z "$CHECKSUM_FILE" ]]; then
+  echo "invalid LATEST-mastodon.txt in $LATEST_PATH (missing checksum)" >&2
   exit 1
 fi
 
-BACKUP_PATH="$BACKUP_DIR/$LATEST_FILE"
 CHECKSUM_PATH="$BACKUP_DIR/$CHECKSUM_FILE"
-
-[[ -f "$BACKUP_PATH" ]] || { echo "missing backup artifact: $BACKUP_PATH" >&2; exit 1; }
 [[ -f "$CHECKSUM_PATH" ]] || { echo "missing checksum: $CHECKSUM_PATH" >&2; exit 1; }
-
-EXPECTED_SHA="$(awk '{print $1}' "$CHECKSUM_PATH")"
-ACTUAL_SHA="$(sha256sum "$BACKUP_PATH" | awk '{print $1}')"
-if [[ "$EXPECTED_SHA" != "$ACTUAL_SHA" ]]; then
-  echo "checksum mismatch for $BACKUP_PATH" >&2
-  exit 1
-fi
 
 DRILL_DIR="$(mktemp -d /tmp/mastodon-restore-drill-XXXXXX)"
 ARCHIVE_OUT="$DRILL_DIR/mastodon.tar.gz"
 EXTRACT_DIR="$DRILL_DIR/extracted"
+MERGED_ENCRYPTED="$DRILL_DIR/mastodon.encrypted.gpg"
 cleanup() {
   rm -rf "$DRILL_DIR"
 }
 trap cleanup EXIT
 
 mkdir -p "$EXTRACT_DIR"
+
+if [[ -n "$PARTS_CSV" ]]; then
+  IFS=',' read -r -a part_names <<< "$PARTS_CSV"
+  : > "$MERGED_ENCRYPTED"
+  for part_name in "${part_names[@]}"; do
+    part_path="$BACKUP_DIR/$part_name"
+    [[ -f "$part_path" ]] || { echo "missing chunk: $part_path" >&2; exit 1; }
+    cat "$part_path" >> "$MERGED_ENCRYPTED"
+  done
+else
+  if [[ -z "$LEGACY_FILE" ]]; then
+    echo "invalid LATEST-mastodon.txt: neither parts nor legacy file present" >&2
+    exit 1
+  fi
+  legacy_path="$BACKUP_DIR/$LEGACY_FILE"
+  [[ -f "$legacy_path" ]] || { echo "missing legacy backup file: $legacy_path" >&2; exit 1; }
+  cp "$legacy_path" "$MERGED_ENCRYPTED"
+fi
+
+EXPECTED_SHA="$(awk '{print $1}' "$CHECKSUM_PATH")"
+ACTUAL_SHA="$(sha256sum "$MERGED_ENCRYPTED" | awk '{print $1}')"
+if [[ "$EXPECTED_SHA" != "$ACTUAL_SHA" ]]; then
+  echo "checksum mismatch for reconstructed encrypted backup" >&2
+  exit 1
+fi
+
 printf '%s' "$PASSPHRASE" \
   | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
-      --decrypt --output "$ARCHIVE_OUT" "$BACKUP_PATH" >/dev/null
+      --decrypt --output "$ARCHIVE_OUT" "$MERGED_ENCRYPTED" >/dev/null
 
 tar -xzf "$ARCHIVE_OUT" -C "$EXTRACT_DIR"
 
@@ -117,7 +136,7 @@ db_size_bytes="$(stat -c %s "$snapshot_dir/mastodon_production.dump")"
 echo "mastodon_restore_drill=ok"
 echo "host=$HOSTNAME_STR"
 echo "backup_branch=$BACKUP_BRANCH"
-echo "backup_file=$LATEST_FILE"
+echo "backup_ref=${FORMAT:-legacy}"
 echo "source_snapshot=$(basename "$snapshot_dir")"
 echo "checksum=ok"
 echo "env_key_count=$env_key_count"

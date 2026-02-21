@@ -47,6 +47,12 @@ cp "$UNIT_SRC_DIR/mastodon-restore-drill.timer" "$UNIT_DST_DIR/"
 render_unit "$UNIT_SRC_DIR/mastodon-weekly-report.service" "$UNIT_DST_DIR/mastodon-weekly-report.service"
 cp "$UNIT_SRC_DIR/mastodon-weekly-report.timer" "$UNIT_DST_DIR/"
 
+render_unit "$UNIT_SRC_DIR/mastodon-weekly-drafts.service" "$UNIT_DST_DIR/mastodon-weekly-drafts.service"
+cp "$UNIT_SRC_DIR/mastodon-weekly-drafts.timer" "$UNIT_DST_DIR/"
+
+render_unit "$UNIT_SRC_DIR/mastodon-weekly-loop.service" "$UNIT_DST_DIR/mastodon-weekly-loop.service"
+cp "$UNIT_SRC_DIR/mastodon-weekly-loop.timer" "$UNIT_DST_DIR/"
+
 systemctl --user daemon-reload
 
 systemctl --user enable --now pi-state-snapshot.timer
@@ -60,6 +66,8 @@ systemctl --user enable --now mastodon-approval-alert.timer
 systemctl --user enable --now mastodon-offsite-backup.timer
 systemctl --user enable --now mastodon-restore-drill.timer
 systemctl --user enable --now mastodon-weekly-report.timer
+systemctl --user enable --now mastodon-weekly-drafts.timer
+systemctl --user enable --now mastodon-weekly-loop.timer
 
 systemctl --user start zeroclaw-health.service || true
 systemctl --user start pi-secrets-backup.service || true
@@ -67,4 +75,4 @@ systemctl --user start mastodon-health.service || true
 systemctl --user start mastodon-approval-alert.service || true
 
 echo "Installed timers:"
-systemctl --user list-timers --all | grep -E 'pi-state-snapshot|zeroclaw-health|pi-secrets-backup|pi-restore-drill|mastodon-onboarding-welcome|mastodon-backup|mastodon-health|mastodon-approval-alert|mastodon-offsite-backup|mastodon-restore-drill|mastodon-weekly-report' || true
+systemctl --user list-timers --all | grep -E 'pi-state-snapshot|zeroclaw-health|pi-secrets-backup|pi-restore-drill|mastodon-onboarding-welcome|mastodon-backup|mastodon-health|mastodon-approval-alert|mastodon-offsite-backup|mastodon-restore-drill|mastodon-weekly-report|mastodon-weekly-drafts|mastodon-weekly-loop' || true

@@ -164,3 +164,4 @@ lidarr/Sentry/
 mastodon/postgres/
 mastodon/redis/
 mastodon/public-system/
+mastodon/drafts/

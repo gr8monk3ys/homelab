@@ -1,0 +1,11 @@
+[Unit]
+Description=Weekly Mastodon ops loop timer
+
+[Timer]
+OnCalendar=Mon *-*-* 09:25:00
+Persistent=true
+RandomizedDelaySec=10m
+Unit=mastodon-weekly-loop.service
+
+[Install]
+WantedBy=timers.target
