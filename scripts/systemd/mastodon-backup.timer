@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Mastodon backup timer
+
+[Timer]
+OnCalendar=*-*-* 03:40:00
+Persistent=true
+RandomizedDelaySec=20m
+Unit=mastodon-backup.service
+
+[Install]
+WantedBy=timers.target

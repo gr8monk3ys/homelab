@@ -1,0 +1,12 @@
+[Unit]
+Description=Create daily Mastodon backup (DB + media + env)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=__REPO_DIR__
+Environment=REPO_DIR=__REPO_DIR__
+Environment=PATH=/usr/local/bin:/usr/bin:/bin:%h/.cargo/bin
+EnvironmentFile=-__REPO_DIR__/.env
+ExecStart=/bin/bash __REPO_DIR__/scripts/backup/mastodon_backup.sh

@@ -159,3 +159,8 @@ lidarr/Sentry/
 !snapshots/
 !snapshots/**/
 !snapshots/**/*.txt
+
+# Mastodon runtime data (database, redis, uploaded media)
+mastodon/postgres/
+mastodon/redis/
+mastodon/public-system/

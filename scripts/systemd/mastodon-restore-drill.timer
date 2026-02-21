@@ -1,0 +1,11 @@
+[Unit]
+Description=Monthly Mastodon restore drill timer
+
+[Timer]
+OnCalendar=*-*-01 05:20:00
+Persistent=true
+RandomizedDelaySec=30m
+Unit=mastodon-restore-drill.service
+
+[Install]
+WantedBy=timers.target
