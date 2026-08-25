@@ -165,3 +165,51 @@ mastodon/postgres/
 mastodon/redis/
 mastodon/public-system/
 mastodon/drafts/
+
+# ============================================================
+# Secrets that must never be tracked (untracked 2026-08;
+# these paths were previously committed — see README "Security
+# notice": rotate them and consider scrubbing git history)
+# ============================================================
+
+# WireGuard server private key + rendered server config (contains PrivateKey/PresharedKeys)
+wireguard/server/
+wireguard/wg_confs/
+
+# Authelia live config (jwt/session/storage secrets) and user password hashes
+# — use the .example.yml templates instead
+authelia/configuration.yml
+authelia/users_database.yml
+
+# CrowdSec local API credentials (generated at first start)
+crowdsec/config/local_api_credentials.yaml
+crowdsec/config/online_api_credentials.yaml
+
+# *arr app configs (contain ApiKey) and ASP.NET data-protection keys
+sonarr/config.xml
+radarr/config.xml
+prowlarr/config.xml
+lidarr/config.xml
+sonarr/asp/
+radarr/asp/
+prowlarr/asp/
+lidarr/asp/
+
+# Syncthing config (apikey) and TLS/device keys
+syncthing/config/config.xml
+syncthing/config/config.xml.v0
+syncthing/config/*.pem
+
+# Misc app secrets
+mealie/.secret
+mealie/.session_secret
+calibre-web/.key
+calibre-web/client_secrets.json
+dendrite/matrix_key.pem
+vaultwarden/rsa_key.pem
+vaultwarden/rsa_key.der
+vaultwarden/rsa_key.pub.der
+
+# Runtime pid files
+*.pid
+radarr/Sentry/

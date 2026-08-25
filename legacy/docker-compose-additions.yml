@@ -1,3 +1,15 @@
+# ============================================================
+# UNMAINTAINED HISTORY — DO NOT DEPLOY
+#
+# This file is a stale near-duplicate of the root docker-compose.yml
+# kept only as a historical record. Its service definitions conflict
+# with the main file (same container names/ports, unpinned images,
+# cloudflared instead of dnscrypt-proxy) and its unique services
+# (searxng, dendrite, squid) are not running on the Pi.
+# The searxng/ config directory at the repo root is left untouched in
+# case searxng is ever brought back.
+# ============================================================
+
 services:
   # Phase 1: Unbound - Recursive DNS
   unbound:

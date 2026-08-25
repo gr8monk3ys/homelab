@@ -1,7 +1,0 @@
-users:
-  gr8monk3ys:
-    displayname: gr8monk3ys
-    password: $argon2id$v=19$m=65536,t=3,p=4$mincZkFr5z+bz3hhbvr7KA$JrqLAhoPqDgGDMAYCZg/zAa+AulsJzTrfYiU0fmpMeM
-    email: admin@homelab.local
-    groups:
-      - admins

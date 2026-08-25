@@ -14,6 +14,32 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
-      - name: Baseline CI check
+      - name: Validate compose files
         run: |
-          echo "Security baseline workflow is active"
+          docker compose -f docker-compose.yml config -q
+          docker compose -f docker-compose.mastodon.yml config -q
+      - name: Check for tracked secret material
+        run: |
+          set -euo pipefail
+          bad=0
+          # Files that must never be tracked (they were, once — keep them out).
+          for p in \
+            wireguard/server/privatekey-server \
+            wireguard/wg_confs/wg0.conf \
+            authelia/configuration.yml \
+            authelia/users_database.yml \
+            crowdsec/config/local_api_credentials.yaml \
+            crowdsec/config/online_api_credentials.yaml \
+            sonarr/config.xml radarr/config.xml prowlarr/config.xml lidarr/config.xml \
+            syncthing/config/config.xml vaultwarden/rsa_key.pem; do
+            if git ls-files --error-unmatch "$p" >/dev/null 2>&1; then
+              echo "::error file=$p::secret-bearing file is tracked in git"
+              bad=1
+            fi
+          done
+          # Private keys anywhere in the tracked tree.
+          if git grep -l -- "BEGIN.*PRIVATE KEY" -- ':!*.example*' ':!docs/' ':!README.md' ':!.github/' ':!unbound/var/root.key'; then
+            echo "::error::private key material tracked in git"
+            bad=1
+          fi
+          exit "$bad"

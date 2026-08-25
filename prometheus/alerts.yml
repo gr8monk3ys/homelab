@@ -1,0 +1,41 @@
+groups:
+  - name: node
+    rules:
+      - alert: InstanceDown
+        expr: up == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Instance {{ $labels.instance }} down"
+          description: "{{ $labels.job }} target {{ $labels.instance }} has been unreachable for more than 5 minutes."
+
+      - alert: DiskSpaceLow
+        expr: |
+          (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs", mountpoint="/"}
+             / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs", mountpoint="/"}) * 100 > 85
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Root filesystem over 85% full"
+          description: "{{ $labels.instance }} root filesystem is {{ printf \"%.1f\" $value }}% full."
+
+      - alert: MemoryPressureHigh
+        expr: |
+          (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 90
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Memory usage over 90%"
+          description: "{{ $labels.instance }} memory usage is {{ printf \"%.1f\" $value }}% for 10 minutes."
+
+      - alert: HighLoad
+        expr: node_load15 / count without (cpu, mode) (node_cpu_seconds_total{mode="idle"}) > 2
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Sustained high load"
+          description: "{{ $labels.instance }} 15m load per core is {{ printf \"%.2f\" $value }}."
