@@ -75,7 +75,8 @@ if (( ${#part_names[@]} == 0 )); then
   exit 1
 fi
 
-parts_csv="$(IFS=,; echo "${part_names[*]}")"
+# IFS is set only inside this subshell; the parent shell's IFS is untouched.
+parts_csv="$(IFS=,; echo "${part_names[*]}")" # nosemgrep: bash.lang.security.ifs-tampering.ifs-tampering
 
 REMOTE_URL="$(git -C "$REPO_DIR" remote get-url origin)"
 if [[ ! -d "$BACKUP_REPO_DIR/.git" ]]; then

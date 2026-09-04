@@ -37,5 +37,5 @@ Feb 19 22:34:59 raspberrypi zeroclaw[718329]:   📡 Channels: telegram
 Feb 19 22:34:59 raspberrypi zeroclaw[718329]:   Listening for messages... (Ctrl+C to stop)
 Feb 19 22:34:59 raspberrypi zeroclaw[718329]:   🚦 In-flight message limit: 8
 Feb 19 22:34:59 raspberrypi zeroclaw[718329]: 2026-02-20T06:34:59.022090Z  INFO zeroclaw::channels::telegram: Telegram channel listening for messages...
-Feb 20 01:42:29 raspberrypi zeroclaw[718329]: 2026-02-20T09:42:29.892994Z  WARN zeroclaw::channels::telegram: Telegram poll error: error sending request for url (https://api.telegram.org/bot8581328837:AAGY6rhhYBX8EN0MuaIeJacg_8gRC_r2drg/getUpdates)
-Feb 20 01:58:38 raspberrypi zeroclaw[718329]: 2026-02-20T09:58:38.341085Z  WARN zeroclaw::channels::telegram: Telegram poll error: error sending request for url (https://api.telegram.org/bot8581328837:AAGY6rhhYBX8EN0MuaIeJacg_8gRC_r2drg/getUpdates)
+Feb 20 01:42:29 raspberrypi zeroclaw[718329]: 2026-02-20T09:42:29.892994Z  WARN zeroclaw::channels::telegram: Telegram poll error: error sending request for url (https://api.telegram.org/bot<REDACTED>/getUpdates)
+Feb 20 01:58:38 raspberrypi zeroclaw[718329]: 2026-02-20T09:58:38.341085Z  WARN zeroclaw::channels::telegram: Telegram poll error: error sending request for url (https://api.telegram.org/bot<REDACTED>/getUpdates)

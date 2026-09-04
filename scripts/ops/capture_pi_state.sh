@@ -47,6 +47,18 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# Scrub secrets from captured command output before it touches the repo.
+# Journal lines from zeroclaw have logged the full Telegram bot API URL
+# (https://api.telegram.org/bot<id>:<token>/...) on transport errors, and a
+# live token was committed that way in 2026-02. Covers Telegram bot tokens,
+# Bearer headers, and generic token=/api_key=/secret= style values.
+redact_secrets() {
+  sed -E \
+    -e 's#bot[0-9]+:[A-Za-z0-9_-]{20,}#bot<REDACTED>#g' \
+    -e 's#(Bearer[[:space:]]+)[A-Za-z0-9._~+/=-]+#\1<REDACTED>#g' \
+    -e 's#((token|api[_-]?key|secret|password)[[:space:]]*[=:][[:space:]]*"?)[^"[:space:]&]+#\1<REDACTED>#Ig'
+}
+
 mkdir -p "$SNAP_DIR"
 
 echo "$HOSTNAME_STR" > "$SNAP_DIR/hostname.txt"
@@ -69,9 +81,9 @@ else
 fi
 
 if command -v zeroclaw >/dev/null 2>&1; then
-  zeroclaw doctor > "$SNAP_DIR/zeroclaw-doctor.txt" 2>&1 || true
-  zeroclaw channel doctor > "$SNAP_DIR/zeroclaw-channel-doctor.txt" 2>&1 || true
-  zeroclaw channel list > "$SNAP_DIR/zeroclaw-channel-list.txt" 2>&1 || true
+  zeroclaw doctor 2>&1 | redact_secrets > "$SNAP_DIR/zeroclaw-doctor.txt" || true
+  zeroclaw channel doctor 2>&1 | redact_secrets > "$SNAP_DIR/zeroclaw-channel-doctor.txt" || true
+  zeroclaw channel list 2>&1 | redact_secrets > "$SNAP_DIR/zeroclaw-channel-list.txt" || true
 else
   echo "zeroclaw not installed" > "$SNAP_DIR/zeroclaw-doctor.txt"
   echo "zeroclaw not installed" > "$SNAP_DIR/zeroclaw-channel-doctor.txt"
@@ -83,7 +95,7 @@ if systemctl --user list-unit-files >/dev/null 2>&1; then
     systemctl --user is-enabled zeroclaw.service || true
     systemctl --user is-active zeroclaw.service || true
     systemctl --user status zeroclaw.service --no-pager -n 80 || true
-  } > "$SNAP_DIR/zeroclaw-service-status.txt"
+  } 2>&1 | redact_secrets > "$SNAP_DIR/zeroclaw-service-status.txt"
 else
   echo "systemd user session not available" > "$SNAP_DIR/zeroclaw-service-status.txt"
 fi
@@ -118,6 +130,7 @@ cat > "$SNAP_DIR/README.md" <<README
 
 - OpenRouter/API key values are replaced with REDACTED
 - Telegram bot token values are replaced with REDACTED
+- Service/journal output is scrubbed of bot tokens, Bearer headers and token=/api_key= values
 README
 
 ln -sfn "$TIMESTAMP" "$SNAP_ROOT/latest"

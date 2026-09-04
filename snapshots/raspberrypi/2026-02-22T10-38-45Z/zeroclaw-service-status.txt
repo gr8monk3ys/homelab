@@ -78,10 +78,10 @@ Feb 21 02:02:35 raspberrypi zeroclaw[718329]:   💬 [telegram] from 8307539608:
 Feb 21 02:02:35 raspberrypi zeroclaw[718329]:   ⏳ Processing message...
 Feb 21 02:02:51 raspberrypi zeroclaw[718329]:   🤖 Reply (16236ms): Nice and quick check-in, Lorenzo. Here’s where things stand:
 Feb 21 02:02:51 raspberrypi zeroclaw[718329]: - Status: I’m acti...
-Feb 21 03:52:43 raspberrypi zeroclaw[718329]: 2026-02-21T11:52:43.527344Z  WARN zeroclaw::channels::telegram: Telegram poll error: error sending request for url (https://api.telegram.org/bot8581328837:AAGY6rhhYBX8EN0MuaIeJacg_8gRC_r2drg/getUpdates)
-Feb 21 03:54:55 raspberrypi zeroclaw[718329]: 2026-02-21T11:54:55.621034Z  WARN zeroclaw::channels::telegram: Telegram poll error: error sending request for url (https://api.telegram.org/bot8581328837:AAGY6rhhYBX8EN0MuaIeJacg_8gRC_r2drg/getUpdates)
-Feb 21 03:57:09 raspberrypi zeroclaw[718329]: 2026-02-21T11:57:09.765163Z  WARN zeroclaw::channels::telegram: Telegram poll error: error sending request for url (https://api.telegram.org/bot8581328837:AAGY6rhhYBX8EN0MuaIeJacg_8gRC_r2drg/getUpdates)
-Feb 21 05:36:48 raspberrypi zeroclaw[718329]: 2026-02-21T13:36:48.644963Z  WARN zeroclaw::channels::telegram: Telegram poll error: error sending request for url (https://api.telegram.org/bot8581328837:AAGY6rhhYBX8EN0MuaIeJacg_8gRC_r2drg/getUpdates)
+Feb 21 03:52:43 raspberrypi zeroclaw[718329]: 2026-02-21T11:52:43.527344Z  WARN zeroclaw::channels::telegram: Telegram poll error: error sending request for url (https://api.telegram.org/bot<REDACTED>/getUpdates)
+Feb 21 03:54:55 raspberrypi zeroclaw[718329]: 2026-02-21T11:54:55.621034Z  WARN zeroclaw::channels::telegram: Telegram poll error: error sending request for url (https://api.telegram.org/bot<REDACTED>/getUpdates)
+Feb 21 03:57:09 raspberrypi zeroclaw[718329]: 2026-02-21T11:57:09.765163Z  WARN zeroclaw::channels::telegram: Telegram poll error: error sending request for url (https://api.telegram.org/bot<REDACTED>/getUpdates)
+Feb 21 05:36:48 raspberrypi zeroclaw[718329]: 2026-02-21T13:36:48.644963Z  WARN zeroclaw::channels::telegram: Telegram poll error: error sending request for url (https://api.telegram.org/bot<REDACTED>/getUpdates)
 Feb 21 10:58:07 raspberrypi zeroclaw[718329]:   💬 [telegram] from 8307539608: It’s been 9 hours. Did you finish by now?
 Feb 21 10:58:07 raspberrypi zeroclaw[718329]:   ⏳ Processing message...
 Feb 21 10:58:11 raspberrypi zeroclaw[718329]:   🤖 Reply (3986ms): [Used tools: web_search_tool]
