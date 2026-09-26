@@ -1,0 +1,11 @@
+# OnFailure handler for pi-lab-job@.service: sends one ntfy Alert per failing job
+# (repeated at most every PI_LAB_ALERT_REPEAT_SECONDS while it keeps failing).
+[Unit]
+Description=Alert that pi-lab job %i failed
+
+[Service]
+Type=oneshot
+WorkingDirectory=__REPO_DIR__
+Environment=REPO_DIR=__REPO_DIR__
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/bin/bash __REPO_DIR__/scripts/ops/notify_job_failure.sh %i

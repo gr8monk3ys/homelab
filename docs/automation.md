@@ -1,155 +1,152 @@
-# Pi-Lab Automation
+# Automation
 
-This repository now includes automation for recurring operations:
-
-- Daily Raspberry Pi state snapshots committed to `snapshots/raspberrypi/`
-- ZeroClaw health monitoring with alerting (service restarts, doctor failures, Telegram health)
-- Encrypted secret backups (`~/.zeroclaw` + `~/homelab/.env`) pushed off-device to branch `secure-backups`
-- Monthly restore drill verification (decrypt + extract + integrity checks) with failure alerting
-
-## Scripts
-
-- `scripts/ops/capture_pi_state.sh`
-- `scripts/ops/capture_and_commit_snapshot.sh`
-- `scripts/ops/open_pi_gateway_tunnel.sh`
-- `scripts/ops/pi_restore_drill.sh`
-- `scripts/ops/pi_zeroclaw_logs.sh`
-- `scripts/backup/bootstrap_backup_passphrase.sh`
-- `scripts/backup/restore_drill_local.sh`
-- `scripts/backup/encrypted_offsite_backup.sh`
-- `scripts/backup/decrypt_sensitive_backup.sh`
-- `scripts/monitor/pi_restore_drill_check.sh`
-- `scripts/monitor/zeroclaw_health_check.sh`
-- `scripts/install_automation.sh`
-
-## Systemd User Units
-
-- `scripts/systemd/pi-state-snapshot.service`
-- `scripts/systemd/pi-state-snapshot.timer`
-- `scripts/systemd/zeroclaw-health.service`
-- `scripts/systemd/zeroclaw-health.timer`
-- `scripts/systemd/pi-secrets-backup.service`
-- `scripts/systemd/pi-secrets-backup.timer`
-- `scripts/systemd/pi-restore-drill.service`
-- `scripts/systemd/pi-restore-drill.timer`
-
-## Install On Raspberry Pi
-
-Run from the pi-lab checkout on the Pi (`~/homelab`):
+Every recurring task on the Pi is a **Job**: a row in
+[`scripts/systemd/jobs.conf`](../scripts/systemd/jobs.conf) plus a
+`<job>.timer` holding its schedule. Every job runs through the same template
+unit, `pi-lab-job@<job>.service`, which calls
+[`scripts/run_job.sh`](../scripts/run_job.sh). The runner loads `.env`, takes
+the job's lock and runs its script. If the script exits non-zero, the unit
+fails and `pi-lab-job-failed@<job>.service` sends **one** ntfy Alert. It repeats
+at most hourly while the job keeps failing, and re-arms after the next success.
 
 ```bash
-cd ~/homelab
-# one-time: generate backup passphrase in .env if missing
-./scripts/backup/bootstrap_backup_passphrase.sh
-
-# install/enable all timers
-./scripts/install_automation.sh
+make automation                 # install/refresh timers (idempotent)
+make status                     # containers + timers
+systemctl --user start pi-lab-job@appdata-backup   # run one job now
+journalctl --user -u pi-lab-job@appdata-backup -n 50
 ```
 
-## Schedules
+## Jobs
 
-- Snapshot timer: daily at `02:30` local time (`RandomizedDelaySec=10m`)
-- Health timer: every `5 minutes`
-- Secret backup timer: daily at `03:15` local time (`RandomizedDelaySec=15m`)
-- Restore drill timer: monthly on day 1 at `04:45` local time (`RandomizedDelaySec=30m`)
+| Job | Group | Schedule | What it does |
+| --- | --- | --- | --- |
+| `pi-state-snapshot` | core | daily 02:30 | Redacted host-state capture committed to the `pi-snapshots` branch (pushed unless `PI_LAB_SNAPSHOT_AUTO_PUSH=false`) |
+| `pi-secrets-backup` | core | daily 03:15 | Offsite copy of the **secrets** set: `.env`, WireGuard, CrowdSec credentials, `n8n/config`, Nextcloud `config.php`, Syncthing identity, \*arr `config.xml`, `~/.zeroclaw` |
+| `appdata-backup` | core | daily 04:10 | Local Nextcloud + Paperless DB dumps (validated with `pg_restore -l` in their own containers), online copies of Vaultwarden, NPM, Grafana and Uptime Kuma sqlite databases |
+| `appdata-offsite-backup` | core | daily 04:50 | Offsite copy of the newest complete appdata backup |
+| `pi-restore-drill` / `appdata-restore-drill` | core | monthly | Fetch, decrypt and validate the latest offsite copy |
+| `container-health` | core | every 5 min | Every container on the host, this repo's or not: crash loops, crashes, OOM kills, failing healthchecks, restarts (`PI_LAB_HEALTH_IGNORE` to skip one) |
+| `mastodon-backup` → `mastodon-offsite-backup` | mastodon | daily 03:40 / 04:20 | Local dump + media, then offsite copy |
+| `mastodon-restore-drill` | mastodon | monthly | As above, for Mastodon |
+| `mastodon-health` | mastodon | every 3 min | Endpoints, container health, backup freshness |
+| `mastodon-approval-alert` | mastodon | every 5 min | New sign-ups waiting for approval |
+| `mastodon-onboarding-welcome` | mastodon | every 5 min | Welcome DM for new users |
+| `mastodon-weekly-drafts` / `mastodon-weekly-loop` | mastodon | Mondays | Draft pack; KPIs + moderation + backup ops loop |
+| `mastodon-media-cleanup` | mastodon | Sundays | Prunes cached remote media (`MASTODON_MEDIA_RETENTION_DAYS`) |
+| `zeroclaw-health` | zeroclaw | every 5 min | ZeroClaw service and doctors |
 
-## Alert Delivery
+`make automation` enables the `core` group always. It enables `mastodon` when
+`MASTODON_LOCAL_DOMAIN` is a real domain, and `zeroclaw` when the `zeroclaw`
+CLI exists. Override with `PI_LAB_JOB_GROUPS="core mastodon"`. It also turns on
+systemd lingering, so timers keep running while you are logged out.
 
-Health alerts are sent to NTFY by default:
+**Adding a job:** add a row to `jobs.conf` and a `<job>.timer` whose
+`Unit=pi-lab-job@<job>.service`, then run `make automation`. The test suite
+checks that the table and timers agree.
 
-- `http://127.0.0.1:2586/pi-lab-alerts`
+## Alerts
 
-Override via `.env`:
+Every Alert goes to the ntfy topic in `PI_LAB_ALERT_URL` (default
+`http://127.0.0.1:2586/pi-lab-alerts`):
 
-```dotenv
-PI_LAB_ALERT_URL=http://127.0.0.1:2586/pi-lab-alerts
-PI_LAB_ALERT_REPEAT_SECONDS=3600
-PI_LAB_RESTORE_DRILL_NOTIFY_SUCCESS=false
-```
+- **Job failures:** from the template unit, as above.
+- **Health monitors** (`container-health`, `mastodon-health`, `zeroclaw-health`): these jobs de-duplicate their own alerts, and a
+  recovery clears them. An unchanged problem repeats every
+  `PI_LAB_ALERT_REPEAT_SECONDS` (default 3600) for `container-health` and `zeroclaw-health`, and every
+  `MASTODON_ALERT_REPEAT_SECONDS` (1800) for `mastodon-health`. The approval
+  alert fires on each new pending account, then every
+  `MASTODON_APPROVAL_ALERT_REPEAT_SECONDS` (900) while the queue grows. A monitor
+  that *found* a problem still exits 0, because the job itself worked.
+- **Prometheus rules** ([`prometheus/alerts.yml`](../prometheus/alerts.yml)):
+  Alertmanager forwards these through ntfy's `alertmanager` template. The rules
+  are instance down, any disk (root or a USB `MEDIA_ROOT`) > 85% or predicted full within 24 h, memory > 90%,
+  swap < 5% free, sustained load, and SoC temperature > 80 °C. Each rule has a
+  unit test in [`alerts.test.yml`](../prometheus/alerts.test.yml).
 
-## Snapshot Push Behavior
+Script building blocks live in [`scripts/lib/common.sh`](../scripts/lib/common.sh):
+`notify`, `alert_once`, `with_lock`, `env_get`/`env_set`, `compose_mastodon`,
+`mastodon_rails` and others. The interface is documented at the top of that
+file and tested in `tests/common.bats`.
 
-Snapshot automation can auto-push commits to `origin/main`.
+## Backups
 
-Default behavior in timer service is push enabled (`--push`).
-You can also set:
+**Local backups** (`appdata`, `mastodon`) go through
+[`scripts/lib/local_backup.sh`](../scripts/lib/local_backup.sh). Each lands in a
+timestamped directory with a manifest and SHA256SUMS, and becomes `LATEST` only
+once complete. Offsite pushes and monitors read `LATEST`, so they never see a
+half-written backup.
 
-```dotenv
-PI_LAB_SNAPSHOT_AUTO_PUSH=true
-```
+The offsite module ([`scripts/lib/offsite.sh`](../scripts/lib/offsite.sh)) is
+the only code that encrypts, publishes, rotates and fetches offsite copies:
 
-## Encrypted Offsite Secret Backups
+- Each copy is AES-256 GPG with `PI_LAB_BACKUP_PASSPHRASE`, split into chunks
+  under 100 MB, and checksummed.
+- It is published to branch `PI_LAB_BACKUP_BRANCH` of `PI_LAB_BACKUP_REMOTE`
+  (default: this repo's origin, but **use a private repo**).
+- The branch is squashed to one commit per publish, so rotated copies really
+  leave the remote.
+- Retention is `*_KEEP_DAYS`, judged by the date in each file name.
 
-Backup scope:
-
-- `~/.zeroclaw` (runtime config/state)
-- `~/homelab/.env` (infrastructure secrets)
-
-Encryption:
-
-- Symmetric GPG AES256 with `PI_LAB_BACKUP_PASSPHRASE`
-- Off-device destination: `origin` branch `secure-backups`
-- Path format: `secure-backups/<hostname>/...`
-
-Required `.env` values:
-
-```dotenv
-PI_LAB_BACKUP_PASSPHRASE=change-me
-PI_LAB_BACKUP_BRANCH=secure-backups
-PI_LAB_BACKUP_KEEP_DAYS=30
-```
-
-## Manual Commands
+Why git is the transport is recorded in
+[ADR-0001](adr/0001-offsite-backups-on-an-encrypted-git-branch.md).
 
 ```bash
-# Capture snapshot only
-./scripts/ops/capture_pi_state.sh
-
-# Capture + commit + push
-./scripts/ops/capture_and_commit_snapshot.sh --push
-
-# Health check (returns non-zero on failure)
-./scripts/monitor/zeroclaw_health_check.sh
-
-# Open local tunnel to Pi gateway + ntfy
-./scripts/ops/open_pi_gateway_tunnel.sh
-
-# Tail zeroclaw daemon logs from laptop
-./scripts/ops/pi_zeroclaw_logs.sh
-
-# Run encrypted secret backup now
-./scripts/backup/encrypted_offsite_backup.sh
-
-# Run restore drill against latest encrypted backup (Pi-side decrypt/extract)
-./scripts/ops/pi_restore_drill.sh
-
-# Monthly restore drill check script (called by systemd service)
-./scripts/monitor/pi_restore_drill_check.sh
-
-# Decrypt an offsite backup (example)
-./scripts/backup/decrypt_sensitive_backup.sh \
-  secure-backups/raspberrypi/pi-sensitive-<timestamp>.tar.gz.gpg \
-  --extract /tmp/pi-restore
+make backup                          # secrets + appdata now
+make restore-drill SET=mastodon      # verify the latest copy end to end
+scripts/backup/restore_drill.sh appdata --extract-to /tmp/restore   # real restore
 ```
 
-## Make Targets (from laptop)
+`scripts/backup/bootstrap_backup_passphrase.sh` (run by `make env`) generates
+the passphrase when it is missing or still a placeholder. Store it in your
+password manager. The module refuses to encrypt with a placeholder.
 
-```bash
-cd ~/code/pi-lab
-make ops-tunnel
-make ops-logs
-make ops-health
-make ops-snapshot
-make ops-backup
-make ops-restore-drill
-make ops-timers
+## Memory budget
+
+The Pi has 8 GB. State captures from 2026-02 show about 5.6 GB used and swap 100%
+full, so memory is the constraint to watch (`SwapExhausted` alerts on it).
+The compose `mem_limit`s add up to more than physical RAM on purpose: they are
+ceilings that stop one runaway container from taking the host, not
+reservations. The largest ceilings are:
+
+| Service | Limit | Note |
+| --- | --- | --- |
+| mastodon-web / sidekiq / db | 1.5 GB / 1 GB / 1 GB | Mastodon is the heaviest optional piece |
+| paperless, jellyfin | 1 GB each | OCR and transcoding spikes |
+| nextcloud | 768 MB | |
+
+**Not in this repo, but on the Pi:** github-follower (three workers plus its
+Redis and cloudflared) and trading-bot (two containers) come from their own
+repositories. Their memory counts against the same 8 GB. They get no
+`mem_limit` from here, but `container-health` alerts when they crash or
+restart. Each daily State capture records `docker-stats.txt`: real memory per
+container, for all of them. Read that before deciding what to cut.
+
+**Syncthing and Nextcloud** both stay, for different jobs. Syncthing keeps
+folders mirrored between devices (no server-side copy needed, tiny footprint).
+Nextcloud is for things you open from a browser or share by link, plus
+calendars and contacts. If `docker-stats.txt` shows you never use one of them,
+stop it (`docker compose stop <service>`, then `PI_LAB_HEALTH_IGNORE`) before
+retiring it.
+
+If `SwapExhausted` or `MemoryPressureHigh` fires, first stop what you don't
+use (`docker compose stop <service>`). Then lower `MASTODON_WEB_CONCURRENCY` / `MASTODON_SIDEKIQ_CONCURRENCY`.
+`docker stats --no-stream` shows who is using what.
+
+## From a laptop
+
+`make remote-status`, `remote-backup`, `remote-restore-drill`,
+`remote-state-capture`, `remote-timers`, `remote-tunnel`, `remote-zeroclaw-logs` and
+`remote-zeroclaw-health` drive the Pi over `ssh $(PI_HOST)` (default alias
+`pi`). Suggested `~/.ssh/config`:
+
+```sshconfig
+Host pi
+  HostName 172.16.0.20
+  Port 2222
+  IdentityFile ~/.ssh/id_ed25519
+Host pi-gw
+  HostName 172.16.0.20
+  Port 2222
+  LocalForward 13011 127.0.0.1:3011   # ZeroClaw gateway
+  LocalForward 12586 127.0.0.1:2586   # ntfy
 ```
-
-## Local SSH Aliases
-
-Recommended local aliases in `~/.ssh/config`:
-
-- `pi`: standard shell access to `172.16.0.20:2222`
-- `pi-gw`: same host plus local forwards
-  - `127.0.0.1:13011 -> Pi 127.0.0.1:3011` (ZeroClaw gateway)
-  - `127.0.0.1:12586 -> Pi 127.0.0.1:2586` (ntfy)

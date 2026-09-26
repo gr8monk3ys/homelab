@@ -5,7 +5,8 @@ usage() {
   cat <<USAGE
 Usage: $(basename "$0") <backup-file.gpg> [--extract DIR] [--output FILE]
 
-Decrypts a backup created by encrypted_offsite_backup.sh.
+Decrypts one single-file offsite copy (the pre-chunking format). For current
+chunked copies use scripts/backup/restore_drill.sh <set> --extract-to DIR.
 Passphrase is read from PI_LAB_BACKUP_PASSPHRASE if set, otherwise prompted.
 USAGE
 }

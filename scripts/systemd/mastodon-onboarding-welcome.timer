@@ -5,7 +5,7 @@ Description=Run Mastodon onboarding welcome automation every 5 minutes
 OnBootSec=3m
 OnUnitActiveSec=5m
 Persistent=true
-Unit=mastodon-onboarding-welcome.service
+Unit=pi-lab-job@mastodon-onboarding-welcome.service
 
 [Install]
 WantedBy=timers.target

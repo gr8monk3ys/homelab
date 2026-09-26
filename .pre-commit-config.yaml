@@ -1,3 +1,6 @@
+# Vendored third-party files and app-managed state/config are left byte-for-byte
+# as their owners write them.
+exclude: ^(\.claude/skills/|snapshots/|actual-budget/|crowdsec/|freshrss/|jellyfin/|n8n/|prowlarr/|qbittorrent/|speedtest-tracker/|syncthing/|unbound/var/|wireguard/)
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
@@ -5,11 +8,18 @@ repos:
       - id: check-merge-conflict
       - id: check-json
       - id: check-yaml
+        args: [--allow-multiple-documents]
       - id: end-of-file-fixer
       - id: trailing-whitespace
       - id: mixed-line-ending
       - id: detect-private-key
       - id: check-added-large-files
+      - id: check-executables-have-shebangs
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.10.0.1
+    hooks:
+      - id: shellcheck
+        args: [-x]
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.9.10
     hooks:

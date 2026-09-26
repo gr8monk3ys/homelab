@@ -5,7 +5,7 @@ Description=Monthly encrypted backup restore drill timer
 OnCalendar=*-*-01 04:45:00
 Persistent=true
 RandomizedDelaySec=30m
-Unit=pi-restore-drill.service
+Unit=pi-lab-job@pi-restore-drill.service
 
 [Install]
 WantedBy=timers.target

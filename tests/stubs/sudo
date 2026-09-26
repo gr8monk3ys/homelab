@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# sudo stub: never escalates in tests.
+printf 'sudo %s\n' "$*" >>"$STUB_LOG"
+exit 1

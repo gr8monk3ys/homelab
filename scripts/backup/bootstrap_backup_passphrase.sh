@@ -1,36 +1,21 @@
 #!/usr/bin/env bash
+# Generate PI_LAB_BACKUP_PASSPHRASE in .env when it is missing or still the
+# .env.example placeholder. Never overwrites a real passphrase.
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_DIR="${REPO_DIR:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
-ENV_FILE="${ENV_FILE:-$REPO_DIR/.env}"
+# shellcheck source=scripts/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
+pilab_init backup-passphrase
+require_cmds openssl
 
-if [[ ! -f "$ENV_FILE" ]]; then
-  echo "missing env file: $ENV_FILE" >&2
-  exit 1
-fi
+[[ -f "$ENV_FILE" ]] || die "missing env file: $ENV_FILE (cp .env.example .env first)"
 
-if grep -q '^PI_LAB_BACKUP_PASSPHRASE=' "$ENV_FILE"; then
-  echo "PI_LAB_BACKUP_PASSPHRASE already set in $ENV_FILE"
+if ! is_placeholder "$(env_get PI_LAB_BACKUP_PASSPHRASE)"; then
+  log "PI_LAB_BACKUP_PASSPHRASE already set in $ENV_FILE"
   exit 0
 fi
 
-if ! command -v openssl >/dev/null 2>&1; then
-  echo "openssl is required to generate a backup passphrase" >&2
-  exit 1
-fi
+env_set PI_LAB_BACKUP_PASSPHRASE "$(openssl rand -base64 48 | tr -d '\n/+=')"
 
-passphrase="$(openssl rand -base64 48 | tr -d '\n')"
-
-{
-  echo
-  echo "# Encrypted offsite backup settings"
-  echo "PI_LAB_BACKUP_PASSPHRASE=${passphrase}"
-  echo "PI_LAB_BACKUP_BRANCH=secure-backups"
-  echo "PI_LAB_BACKUP_KEEP_DAYS=30"
-} >> "$ENV_FILE"
-
-chmod 600 "$ENV_FILE" || true
-
-echo "PI_LAB_BACKUP_PASSPHRASE added to $ENV_FILE"
-echo "Store this passphrase in your password manager or keychain before rotating it."
+log "PI_LAB_BACKUP_PASSPHRASE written to $ENV_FILE"
+log "Store it in your password manager now: without it the offsite copies cannot be decrypted."

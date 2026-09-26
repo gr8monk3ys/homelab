@@ -1,5 +1,9 @@
 # pi-lab
 
+Docker Compose homelab on one Raspberry Pi 5. Operator interface: `make help`.
+Validate every change with `make check` (compose, shellcheck, promtool, systemd, bats);
+CI runs the same script. Glossary: `CONTEXT.md`. Decisions: `docs/adr/`.
+
 ## Agent skills
 
 ### Issue tracker

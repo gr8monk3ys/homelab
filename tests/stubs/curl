@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# curl stub: records the call; fails when STUB_CURL_FAIL=1.
+printf 'curl %s\n' "$*" >>"$STUB_LOG"
+[[ "${STUB_CURL_FAIL:-0}" == 1 ]] && exit 22
+exit 0

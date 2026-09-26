@@ -12,14 +12,14 @@ groups:
 
       - alert: DiskSpaceLow
         expr: |
-          (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs", mountpoint="/"}
-             / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs", mountpoint="/"}) * 100 > 85
+          (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|vfat", mountpoint!~"/boot.*"}
+             / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|vfat", mountpoint!~"/boot.*"}) * 100 > 85
         for: 15m
         labels:
           severity: warning
         annotations:
-          summary: "Root filesystem over 85% full"
-          description: "{{ $labels.instance }} root filesystem is {{ printf \"%.1f\" $value }}% full."
+          summary: "Filesystem {{ $labels.mountpoint }} over 85% full"
+          description: "{{ $labels.instance }} {{ $labels.mountpoint }} is {{ printf \"%.1f\" $value }}% full."
 
       - alert: MemoryPressureHigh
         expr: |
@@ -31,6 +31,19 @@ groups:
           summary: "Memory usage over 90%"
           description: "{{ $labels.instance }} memory usage is {{ printf \"%.1f\" $value }}% for 10 minutes."
 
+      # The Pi has run with swap 100% used (snapshots/, 2026-02): that is the
+      # point where the OOM killer starts picking containers.
+      - alert: SwapExhausted
+        expr: |
+          node_memory_SwapTotal_bytes > 0
+          and (node_memory_SwapFree_bytes / node_memory_SwapTotal_bytes) < 0.05
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Swap almost exhausted"
+          description: "{{ $labels.instance }} has under 5% swap free; stop or trim a memory-hungry service (docs/automation.md#memory-budget)."
+
       - alert: HighLoad
         expr: node_load15 / count without (cpu, mode) (node_cpu_seconds_total{mode="idle"}) > 2
         for: 15m
@@ -39,3 +52,23 @@ groups:
         annotations:
           summary: "Sustained high load"
           description: "{{ $labels.instance }} 15m load per core is {{ printf \"%.2f\" $value }}."
+
+      # Raspberry Pi 5 throttles at 85 C; warn before it gets there.
+      - alert: SoCTemperatureHigh
+        expr: max by (instance) (node_thermal_zone_temp) > 80
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SoC temperature above 80 C"
+          description: "{{ $labels.instance }} is at {{ printf \"%.1f\" $value }} C; check cooling before it throttles."
+
+      - alert: DiskWillFillIn24h
+        expr: |
+          predict_linear(node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|vfat", mountpoint!~"/boot.*"}[6h], 24 * 3600) < 0
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Filesystem {{ $labels.mountpoint }} predicted full within 24h"
+          description: "{{ $labels.instance }} {{ $labels.mountpoint }} is on track to fill up within a day."

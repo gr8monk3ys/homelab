@@ -70,12 +70,18 @@ cat /etc/os-release > "$SNAP_DIR/os-release.txt"
   echo
   free -h
   echo
-  df -h /
+  media="${MEDIA_ROOT:-./media}"
+  [[ "$media" == /* ]] || media="$REPO_DIR/${media#./}"
+  { df -h / "$media" 2>/dev/null || df -h /; } | awk '!seen[$0]++'
 } > "$SNAP_DIR/resources.txt"
-ip -brief addr > "$SNAP_DIR/network-interfaces.txt"
+{ ip -brief addr 2>/dev/null || echo "ip unavailable"; } > "$SNAP_DIR/network-interfaces.txt"
 
 if command -v docker >/dev/null 2>&1; then
   docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}' > "$SNAP_DIR/docker-ps.txt" || true
+  # Real memory per container (every container, managed here or not): the
+  # compose mem_limits are ceilings, this is what the 8 GB actually goes to.
+  docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}\t{{.MemPerc}}\t{{.CPUPerc}}' \
+    > "$SNAP_DIR/docker-stats.txt" 2>/dev/null || true
 else
   echo "docker not installed" > "$SNAP_DIR/docker-ps.txt"
 fi
@@ -103,9 +109,9 @@ fi
 if [[ -f "$HOME/.zeroclaw/config.toml" ]]; then
   sed -E 's/(^api_key[[:space:]]*=[[:space:]]*").*(")/\1REDACTED\2/' "$HOME/.zeroclaw/config.toml" \
     | sed -E 's/(^bot_token[[:space:]]*=[[:space:]]*").*(")/\1REDACTED\2/' \
-    > "$SNAP_DIR/zeroclaw-config.redacted.toml"
+    | redact_secrets > "$SNAP_DIR/zeroclaw-config.redacted.toml"
 else
-  echo "~/.zeroclaw/config.toml not found" > "$SNAP_DIR/zeroclaw-config.redacted.toml"
+  echo "\$HOME/.zeroclaw/config.toml not found" > "$SNAP_DIR/zeroclaw-config.redacted.toml"
 fi
 
 {
@@ -124,7 +130,7 @@ cat > "$SNAP_DIR/README.md" <<README
 
 - Host: $HOSTNAME_STR
 - Captured at: $(cat "$SNAP_DIR/captured_at.txt")
-- Snapshot path: snapshots/raspberrypi/$TIMESTAMP
+- Snapshot path: $SNAP_DIR
 
 ## Redaction
 

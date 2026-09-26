@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily encrypted offsite copy of the app-data backup
+
+[Timer]
+OnCalendar=*-*-* 04:50:00
+Persistent=true
+RandomizedDelaySec=10m
+Unit=pi-lab-job@appdata-offsite-backup.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,10 @@
+# Semgrep's defaults (a .semgrepignore replaces them, so they are restated here)
+.git/
+node_modules/
+vendor/
+build/
+dist/
+*.min.js
+
+# Vendored third-party agent skills (see .claude/skills/README.md) — not our code.
+.claude/skills/

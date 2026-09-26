@@ -1,30 +1,28 @@
 #!/usr/bin/env bash
+# Weekly draft pack: generates MASTODON_WEEKLY_DRAFTS_COUNT post drafts for the
+# admin/author account (JSON + Markdown under MASTODON_DRAFTS_DIR), notifies with a
+# preview and, when MASTODON_WEEKLY_DRAFTS_AUTOSCHEDULE=true, schedules them.
+# shellcheck disable=SC2034,SC2154  # arrays and outputs are passed by name (namerefs)
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_DIR="${REPO_DIR:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
+# shellcheck source=scripts/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
+pilab_init mastodon-weekly-drafts
+require_cmds docker jq
 
-if [[ -f "$REPO_DIR/.env" ]]; then
-  set -a
-  # shellcheck disable=SC1091
-  source "$REPO_DIR/.env"
-  set +a
-fi
-
-DRAFT_URL="${MASTODON_WEEKLY_DRAFTS_URL:-${MASTODON_WEEKLY_LOOP_URL:-${MASTODON_WEEKLY_REPORT_URL:-${NTFY_ALERT_URL:-${PI_LAB_ALERT_URL:-http://127.0.0.1:2586/pi-lab-alerts}}}}}"
-AUTHOR="${MASTODON_CONTENT_AUTHOR:-${MASTODON_ONBOARDING_ADMIN:-gr8monk3ys}}"
+ALERT_URL="${MASTODON_WEEKLY_DRAFTS_URL:-${MASTODON_WEEKLY_LOOP_URL:-${MASTODON_ALERT_URL:-}}}"
+AUTHOR="${MASTODON_CONTENT_AUTHOR:-${MASTODON_ONBOARDING_ADMIN:-admin}}"
 COUNT="${MASTODON_WEEKLY_DRAFTS_COUNT:-3}"
 AUTO_SCHEDULE="${MASTODON_WEEKLY_DRAFTS_AUTOSCHEDULE:-false}"
 LOCAL_DOMAIN="${MASTODON_LOCAL_DOMAIN:-social.example.com}"
-MAIN_SITE_URL="${MASTODON_MAIN_SITE_URL:-https://lscaturchio.xyz}"
+INSTANCE_NAME="${MASTODON_INSTANCE_NAME:-$LOCAL_DOMAIN}"
+MAIN_SITE_URL="${MASTODON_MAIN_SITE_URL:-https://$LOCAL_DOMAIN}"
 JOIN_URL="${MASTODON_JOIN_URL:-https://${LOCAL_DOMAIN}/auth/sign_up}"
-TZ_NAME="${MASTODON_CONTENT_TZ:-America/Los_Angeles}"
+TZ_NAME="${MASTODON_CONTENT_TZ:-${TZ:-America/Los_Angeles}}"
 OUTPUT_DIR="${MASTODON_DRAFTS_DIR:-$REPO_DIR/mastodon/drafts}"
-COMPOSE_ARGS=(-f "$REPO_DIR/docker-compose.yml" -f "$REPO_DIR/docker-compose.mastodon.yml")
 
-if ! [[ "$COUNT" =~ ^[0-9]+$ ]] || (( COUNT < 1 )) || (( COUNT > 7 )); then
-  echo "MASTODON_WEEKLY_DRAFTS_COUNT must be between 1 and 7" >&2
-  exit 1
+if ! [[ "$COUNT" =~ ^[0-9]+$ ]] || ((COUNT < 1)) || ((COUNT > 7)); then
+  die "MASTODON_WEEKLY_DRAFTS_COUNT must be between 1 and 7"
 fi
 
 mkdir -p "$OUTPUT_DIR"
@@ -35,7 +33,7 @@ out_json="$OUTPUT_DIR/${week_tag}-drafts.json"
 out_md="$OUTPUT_DIR/${week_tag}-drafts.md"
 
 declare -a OPENERS=(
-  "Small build-in-public note from Lorenzo Social:"
+  "Small build-in-public note from ${INSTANCE_NAME}:"
   "Quick update from my self-hosted corner of the internet:"
   "Today's thought from the Raspberry Pi-powered feed:"
   "A practical social-media experiment I'm running:"
@@ -106,8 +104,8 @@ declare -A USED_BODIES=()
 declare -A USED_QUESTIONS=()
 
 # collect recent authored posts for anti-repetition context
-recent_titles="$(docker compose "${COMPOSE_ARGS[@]}" exec -T -e DRAFT_AUTHOR="$AUTHOR" mastodon-web bundle exec rails runner - <<'RUBY'
-author = ENV.fetch('DRAFT_AUTHOR', 'gr8monk3ys')
+recent_titles="$(mastodon_rails -e DRAFT_AUTHOR="$AUTHOR" <<'RUBY'
+author = ENV.fetch('DRAFT_AUTHOR', 'admin')
 acct = Account.find_by(username: author, domain: nil)
 if acct
   acct.statuses.where(reblog_of_id: nil).order(created_at: :desc).limit(3).each do |s|
@@ -228,11 +226,6 @@ else
   msg+="Auto-schedule: disabled"
 fi
 
-curl -fsS -m 15 \
-  -H "Title: Mastodon weekly drafts" \
-  -H "Priority: default" \
-  -H "Tags: memo,pencil2" \
-  -d "$msg" \
-  "$DRAFT_URL" >/dev/null
+notify "Mastodon weekly drafts" default "memo,pencil2" "$msg" || warn "draft notification not delivered"
 
 echo "$msg"

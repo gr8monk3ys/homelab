@@ -1,152 +1,155 @@
 # pi-lab
 
-Docker Compose homelab running on a single Raspberry Pi (8 GB, arm64,
-Raspberry Pi OS). Everything lives in `docker-compose.yml` (plus
-`docker-compose.mastodon.yml` for the Mastodon instance) with per-service
-config/data directories in this repo.
+A self-hosted homelab on one Raspberry Pi: DNS and ad-blocking, VPN, SSO,
+passwords, files, documents, media, automation and monitoring. It runs as a
+Docker Compose stack, with encrypted offsite backups, restore drills and push
+alerts. Everything is operated through `make`.
 
-This README describes what actually runs, not aspirations.
+**The host it runs on** (from `snapshots/`): Raspberry Pi 5, 8 GB RAM, 128 GB
+microSD, Raspberry Pi OS (Debian 13 "trixie", arm64).
 
-## Security notice — rotate previously committed credentials
+```
+make help        # every operator command
+make check       # the validation suite CI runs on every PR
+```
 
-Several credentials were committed to this repository in the past. They have
-now been untracked (`.gitignore`d, files kept on disk), **but they remain in
-git history until the history is scrubbed** (e.g. with `git filter-repo` — a
-force-push decision that is deliberately left to the repo owner). Treat all of
-the following as compromised and rotate them:
+## Quick start (fresh Pi)
 
-- **WireGuard server private key** (`wireguard/server/privatekey-server`,
-  `wireguard/wg_confs/wg0.conf`, incl. peer preshared keys) — regenerate the
-  server keypair and reissue peer configs.
-- **Authelia** `jwt_secret`, `session.secret`, `storage.encryption_key`
-  (`authelia/configuration.yml`) and the admin password hash
-  (`authelia/users_database.yml`).
-- **CrowdSec LAPI password** (`crowdsec/config/local_api_credentials.yaml`).
-- **API keys** in `sonarr/config.xml`, `radarr/config.xml`,
-  `prowlarr/config.xml`, `lidarr/config.xml`, `syncthing/config/config.xml`.
-- Also previously tracked: Syncthing TLS/device keys (`syncthing/config/*.pem`
-  — rotating changes the device ID), \*arr ASP.NET data-protection keys,
-  `mealie/.secret`, `calibre-web/.key`, `calibre-web/client_secrets.json`,
-  `dendrite/matrix_key.pem`.
+```bash
+curl -fsSL https://raw.githubusercontent.com/gr8monk3ys/pi-lab/main/init.sh | bash
+```
 
-Templates for the untracked Authelia files are provided as
-`authelia/configuration.example.yml` and `authelia/users_database.example.yml`.
+`init.sh` installs the prerequisites (Docker included) and clones the repo to
+`~/homelab`. It then creates `.env` and waits for you to fill in the
+`change-me` values it lists (Mastodon's come later, from `make
+mastodon-quickstart`, only if you run it). Finally it runs `make bootstrap`. That generates the backup
+passphrase, hardens SSH/UFW/journald, starts the stack and installs the
+automation jobs. For the manual follow-ups (TLS, proxy hosts, first logins),
+see [docs/playbooks/first-boot.md](docs/playbooks/first-boot.md).
+
+## Deploying to an existing Pi
+
+Deploy with `make update` rather than `git pull`. It stops the services whose
+runtime files are leaving git, keeps their live copies, fast-forwards, and then
+restarts the stack and refreshes the automation. A checkout that predates
+`make update` bootstraps it once:
+
+```bash
+cd ~/homelab && git fetch origin && git show origin/main:scripts/ops/update.sh | bash
+```
+
+What that first Deploy of the Job-runner version does, and what is left to you:
+
+- Commits the old State capture job left on the Pi's `main` are moved
+  to a local `pi-snapshots-local-*` branch; any other local commit stops the
+  Deploy with instructions. Never `git reset --hard` this checkout: it deletes
+  the runtime files the Deploy keeps (n8n's `n8n/config` holds its encryption key).
+- Local edits to `homepage/services.yaml` stop the Deploy: `git stash` them.
+  The widget API keys now come from `.env` (`HOMEPAGE_*_KEY`, see `.env.example`).
+- If `PI_LAB_BACKUP_PASSPHRASE` is still `change-me`, offsite backups are refused
+  until you run `scripts/backup/bootstrap_backup_passphrase.sh` (and store the new
+  passphrase). Copies made with `change-me` were effectively unencrypted; decrypt
+  one if needed with `scripts/backup/decrypt_sensitive_backup.sh`.
+- Point `PI_LAB_BACKUP_REMOTE` at a private repository.
+- Unbound, Tor, Privoxy, Watchtower, Scrutiny and Authelia left the stack: none
+  was in use by it (Authelia had no access rules and could not be upgraded
+  without HTTPS), and Privoxy and Tor were open proxies on the LAN. The Deploy names
+  any of their containers still present instead of deleting them. Check that
+  nothing of yours still points at ports 9050/8118, then `docker rm -f` them.
+- After the Deploy, `docker logs crowdsec --since 10m` should show no errors
+  (CrowdSec moved to 1.8; its credentials only exist on the Pi, so the new
+  version could not be fully started here).
+- Pi-hole now takes its password from `PIHOLE_WEBPASSWORD` again (v6 ignored the
+  old variable), so its admin login becomes that value.
 
 ## Services
 
-All defined in `docker-compose.yml` unless noted. Host ports in parentheses.
+Defined in `docker-compose.yml` (LAN port in parentheses). Hosts, domain,
+timezone and ids come from `.env`, and [`homepage/`](homepage/) (port 3000) links them all.
 
-**Network / DNS**
-- Pi-hole (53) — LAN DNS + ad blocking
-- dnscrypt-proxy (5053) — encrypted upstream DNS
-- Unbound (5335) — recursive resolver; present but **currently unused** (see
-  DNS chain below)
-- WireGuard (51820/udp) — VPN into the LAN
-- Tor proxy (9050), Privoxy (8118, local build) — outbound proxies
+| Area | Services |
+| --- | --- |
+| Network / DNS | Pi-hole (53, admin 8053), dnscrypt-proxy (5053), WireGuard (51820/udp) |
+| Edge / security | Nginx Proxy Manager (80, 443, admin 81), CrowdSec (LAPI 127.0.0.1:8181) |
+| Productivity | Vaultwarden (8080), Nextcloud (8081) + Postgres, Paperless-ngx (8000) + Postgres + Redis, Actual Budget (5006), FreshRSS (7070), n8n (5678), Syncthing (8384) |
+| Media | Jellyfin (8096), Sonarr (8989), Radarr (7878), Lidarr (8686), Prowlarr (9696), qBittorrent (8090), Calibre-Web (8083) |
+| Monitoring | Prometheus (9090) + Alertmanager (127.0.0.1:9093), Grafana (3003), node/pihole exporters, Uptime Kuma (3001), Speedtest Tracker (8765), ntfy (2586) |
+| Optional | Mastodon (`docker-compose.mastodon.yml`, published through a Cloudflare tunnel): [playbook](docs/playbooks/mastodon-on-raspberrypi.md) |
 
-**Reverse proxy / auth / security**
-- Nginx Proxy Manager (80, 443, admin 81)
-- Authelia SSO/2FA (9091)
-- CrowdSec (LAPI 127.0.0.1:8181, metrics 127.0.0.1:6060) — parses host
-  auth/syslog and NPM access logs; needs a bouncer to actually block, see
-  `docs/crowdsec.md`
+All services share one policy through the `x-service` anchor in the compose
+file: restart unless stopped, `no-new-privileges`, a memory limit, and
+json-file logs rotated at 3 × 10 MB so logs cannot fill the SD card. Every
+image is pinned (`make check` enforces it), and Dependabot proposes tag bumps
+weekly. To update, raise a tag, run `make check`, then run `make update` on
+the Pi. Never roll a database-backed app back to an older
+version than the one that last touched its data.
 
-**Apps**
-- Vaultwarden (8080, ws 3012) — passwords
-- Nextcloud (8081) + nextcloud-db (Postgres 15) — files
-- Paperless-ngx (8000) + paperless-db (Postgres 15) + paperless-redis — documents
-- Actual Budget (5006), FreshRSS (7070), n8n (5678), Syncthing (8384,
-  22000, 21027/udp)
-- Homepage dashboard (3000)
+**Held-back upgrades** (each needs a decision or a migration, not just a tag):
 
-**Media**
-- Jellyfin (8096), qBittorrent (8090, 6881), Sonarr (8989), Radarr (7878),
-  Lidarr (8686), Prowlarr (9696), Calibre-Web (8083)
-- Readarr: not run (no arm64 build)
+| Service | Pinned | Newer | Why it waits |
+| --- | --- | --- | --- |
+| Uptime Kuma | 1.23.17 | 2.x | 2.x migrates its database one way. Take an `appdata` backup, then bump. |
+| Nextcloud | 34.0.x | 35.x | A new major: wait for 35.0.2+ and for your apps to support it. Majors go one at a time. |
+| Mastodon Postgres | 14 (existing installs) | 17 | Postgres 14 support ends 2026-11. Run `make mastodon-postgres-upgrade` on the Pi: it dumps, restores into 17, checks row counts and rolls back on failure. New installs start on 17. |
+| Postgres 15, Redis 7.4 | | 18, 8.x | Same: dump and restore for Postgres; Redis 8 changes the licence and modules. |
 
-**Monitoring / ops**
-- Prometheus (9090) + alert rules in `prometheus/alerts.yml`
-- Grafana (3003), Uptime Kuma (3001), Scrutiny disk health (8082),
-  Speedtest Tracker (8765), node-exporter + pihole-exporter (scraped
-  internally, no published ports)
-- ntfy push notifications (2586)
-- Watchtower — **monitor-only**: notifies via ntfy about image updates but no
-  longer auto-updates; updating means bumping the pinned tag and running
-  `docker compose pull && docker compose up -d`
+**Media storage:** Jellyfin, Calibre-Web, qBittorrent and the \*arr apps
+read and write under `MEDIA_ROOT` (default `./media`, on the SD card).
+Torrenting wears SD cards out, so point it at a USB disk once you have one:
+mount the disk (e.g. `/mnt/media`, with `nofail` in `/etc/fstab`), copy
+`./media` across, set `MEDIA_ROOT=/mnt/media` in `.env`, and run `make up`. The
+disk alerts cover the new filesystem automatically.
 
-**Mastodon** (`docker-compose.mastodon.yml`): web/streaming/sidekiq +
-Postgres 14 + Redis, published through a Cloudflare tunnel. See
-`docs/playbooks/mastodon-on-raspberrypi.md`.
+**DNS chain:** clients → Pi-hole → dnscrypt-proxy (encrypted upstreams), with
+`1.1.1.1` as Pi-hole's fallback. WireGuard clients are forced to Pi-hole.
 
-`legacy/docker-compose-additions.yml` is unmaintained history — do not deploy
-it. The `searxng/`, `dendrite/`, `squid/` directories belong to services that
-are not currently running.
+## Operations
 
-## DNS chain
+| What | How |
+| --- | --- |
+| Stack | `make up` / `down` / `status` / `logs S=…` run compose over the main stack, plus Mastodon once `MASTODON_LOCAL_DOMAIN` is set |
+| Automation | Systemd `--user` timers, one per Job in [`scripts/systemd/jobs.conf`](scripts/systemd/jobs.conf), all run by `scripts/run_job.sh`. A failed job raises one ntfy alert. See [docs/automation.md](docs/automation.md). |
+| Alerts | Everything lands on the ntfy topic `pi-lab-alerts`: failed jobs, health monitors, and Prometheus rules via Alertmanager (instance down, disk, memory, swap, SoC temperature). |
+| Backups | Three Backup sets (secrets, appdata, mastodon) are encrypted and published offsite daily, with restore drills every month. `make backup` and `make restore-drill SET=appdata`. See [ADR-0001](docs/adr/0001-offsite-backups-on-an-encrypted-git-branch.md). |
+| Restore | [docs/playbooks/restore-raspberrypi.md](docs/playbooks/restore-raspberrypi.md) |
+| TLS | `make tls ACME_DNS_PROVIDER=dns_cf`: a wildcard cert via acme.sh DNS-01, with renewals installed straight into NPM |
+| State capture | Daily redacted record of the host, committed to the `pi-snapshots` branch (the old ones stay in `snapshots/`) |
 
-Clients → **Pi-hole** (53) → **dnscrypt-proxy** (5053, encrypted upstreams),
-with `1.1.1.1` as Pi-hole's fallback upstream. **Unbound is running but not in
-the chain** — nothing points at 5335; it is either a future hop or a removal
-candidate. WireGuard clients are DNAT-forced to Pi-hole for DNS.
+**Not backed up, by design:** Nextcloud user files (`nextcloud/data`),
+Paperless documents (`paperless/media`) and media libraries. They are too
+large for the git-branch offsite store; cover them with Syncthing or a USB
+disk.
 
-## Reverse proxy & TLS
+## Security notice: rotate previously committed credentials
 
-NPM terminates HTTP(S) on 80/443 (admin UI on 81). TLS certificates come from
-acme.sh with a DNS-01 wildcard for `lscaturchio.xyz` — note the two scripts
-disagree and both exist: `setup-tls-certs.sh` issues via the **Epik** DNS API,
-while `init.sh` installs acme.sh for **Cloudflare** (`dns_cf`). Pick whichever
-matches where the domain's DNS actually lives; the other is stale.
+Several credentials were committed to this repository in the past. They are
+untracked now, but **they remain in git history until the history is
+scrubbed** (e.g. `git filter-repo`, a force-push decision left to the owner).
+Treat all of the following as compromised and rotate them:
 
-## Quick start
+- **WireGuard** server private key and peer preshared keys (regenerate, reissue peers).
+- **Authelia** secrets (the service is retired: delete `authelia/` on the Pi once you no longer want its data).
+- **CrowdSec** LAPI password.
+- **\*arr / Jellyfin API keys**: in `sonarr|radarr|prowlarr|lidarr/config.xml`, `syncthing/config/config.xml`, and the Homepage widget keys that sat in `homepage/services.yaml` (now `HOMEPAGE_*_KEY` in `.env`).
+- **n8n `encryptionKey`** (`n8n/config`): rotating it means re-entering n8n credentials.
+- Also previously tracked: Syncthing TLS/device keys, \*arr data-protection keys, `mealie/.secret`, `calibre-web/.key`, `calibre-web/client_secrets.json`, `dendrite/matrix_key.pem`, and Vaultwarden's SQLite WAL (vault items are end-to-end encrypted).
 
-```bash
-git clone git@github.com:gr8monk3ys/pi-lab.git ~/homelab && cd ~/homelab
-cp .env.example .env        # fill in every change-me
-cp authelia/configuration.example.yml authelia/configuration.yml   # + secrets
-cp authelia/users_database.example.yml authelia/users_database.yml # + hash
-docker compose up -d
-# optional automation (backups, snapshots, health timers):
-./scripts/install_automation.sh
+## Repository layout
+
 ```
-
-Or run `init.sh` for a guided bootstrap on a fresh Pi.
-
-**Image pins:** every service is pinned to the exact version the tags resolved
-to on 2026-08-25 (they matched the then-running `:latest` digests). Before a
-`docker compose up -d` on a host that has drifted, compare with
-`docker ps --format '{{.Names}}\t{{.Image}}'` and raise pins as needed —
-never let a database-backed app (Grafana, Nextcloud, Paperless, n8n,
-Vaultwarden, the \*arrs, Jellyfin) roll back to an older version than the one
-that last touched its data.
-
-## Backups
-
-- `scripts/backup/encrypted_offsite_backup.sh` — **secrets only** (`~/.zeroclaw`
-  + `.env`), GPG-encrypted, pushed to a backup branch. Daily via
-  `pi-secrets-backup.timer`.
-- `scripts/backup/mastodon_backup.sh` — Mastodon Postgres dump + media + env,
-  daily via `mastodon-backup.timer`; encrypted offsite variant and monthly
-  restore drills exist alongside it.
-- `scripts/backup/appdata_backup.sh` — Nextcloud DB dump, Paperless DB dump,
-  and an online-consistent Vaultwarden snapshot (sqlite backup + data dir),
-  daily via `appdata-backup.timer`. **Gap that remains:** Nextcloud user files
-  (`nextcloud/data`) and Paperless media (`paperless/media`) are not backed up
-  by any script — they are large; decide deliberately how to cover them.
-- `scripts/ops/capture_pi_state.sh` — machine-state snapshots into `snapshots/`.
-
-Restore procedure: `docs/playbooks/restore-raspberrypi.md`.
-
-## Monitoring
-
-Prometheus scrapes itself, node-exporter (host CPU/mem/disk) and
-pihole-exporter. Alert rules (instance down, disk >85%, memory >90%, sustained
-load) live in `prometheus/alerts.yml`. Grafana is manually configured (no
-provisioning). Uptime Kuma does black-box checks; Scrutiny watches SD-card
-SMART data; ntfy carries alerts from the backup/automation scripts.
+docker-compose.yml            main stack          docker-compose.mastodon.yml  optional Mastodon
+.env.example                  every setting       Makefile                     operator interface
+scripts/lib/                  Ops library (common.sh), Local backup (local_backup.sh), Offsite (offsite.sh)
+scripts/{backup,monitor,apps,ops,host}/   jobs and tools     scripts/systemd/  job table, timers, templates
+prometheus/                   rules, rule tests, Alertmanager    homepage/  dashboard
+tests/                        bats + config consistency tests    docs/      playbooks, ADRs
+CONTEXT.md                    domain glossary     .claude/skills/  vendored agent skills
+```
 
 ## Docs
 
-- `docs/crowdsec.md` — CrowdSec wiring and how to add a bouncer
-- `docs/automation.md` — timers and automation overview
-- `docs/playbooks/` — Mastodon setup/moderation, Pi restore
-- `SECURITY.md` — vulnerability reporting
+- [docs/automation.md](docs/automation.md): jobs, schedules, alerting, memory budget
+- [docs/crowdsec.md](docs/crowdsec.md): CrowdSec wiring and adding a bouncer
+- [docs/playbooks/](docs/playbooks/): first boot, restore, Mastodon setup and moderation
+- [docs/adr/](docs/adr/): architecture decisions
+- [SECURITY.md](SECURITY.md): vulnerability reporting

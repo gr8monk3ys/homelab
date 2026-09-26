@@ -5,7 +5,7 @@ Description=Weekly Mastodon ops loop timer
 OnCalendar=Mon *-*-* 09:25:00
 Persistent=true
 RandomizedDelaySec=10m
-Unit=mastodon-weekly-loop.service
+Unit=pi-lab-job@mastodon-weekly-loop.service
 
 [Install]
 WantedBy=timers.target

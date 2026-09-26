@@ -1,9 +1,15 @@
+# Header widgets. CPU temperature matters on a Pi 5 (it throttles at 85 C).
 - resources:
     cpu: true
     memory: true
     disk: /
+    cputemp: true
+    tempmin: 30
+    tempmax: 85
+    uptime: true
+    units: metric
 - datetime:
     text_size: xl
     format:
-      dateStyle: short
+      dateStyle: medium
       timeStyle: short

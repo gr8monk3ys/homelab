@@ -1,21 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_DIR="${REPO_DIR:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
-ENV_FILE="${ENV_FILE:-$REPO_DIR/.env}"
-STATE_FILE_DEFAULT="$REPO_DIR/mastodon/onboarding_welcome_state.env"
+# shellcheck source=scripts/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
+pilab_init mastodon-onboarding-welcome
+STATE_FILE_DEFAULT="$PILAB_STATE_DIR/mastodon-onboarding-welcome.state"
+# Older versions kept the state inside the repo; carry it over once.
+LEGACY_STATE_FILE="$REPO_DIR/mastodon/onboarding_welcome_state.env"
+if [[ -f "$LEGACY_STATE_FILE" && ! -f "$STATE_FILE_DEFAULT" ]]; then
+  mkdir -p "$PILAB_STATE_DIR"
+  cp "$LEGACY_STATE_FILE" "$STATE_FILE_DEFAULT"
+fi
 
 BLUE='\033[0;34m'
 GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-RED='\033[0;31m'
 NC='\033[0m'
 
 info() { echo -e "${BLUE}[mastodon-onboarding]${NC} $*"; }
 ok() { echo -e "${GREEN}[ok]${NC} $*"; }
-warn() { echo -e "${YELLOW}[warn]${NC} $*"; }
-die() { echo -e "${RED}[error]${NC} $*" >&2; exit 1; }
 
 usage() {
   cat <<'USAGE'
@@ -91,17 +93,6 @@ if [[ ! -f "$ENV_FILE" ]]; then
   die "Missing .env file at $ENV_FILE"
 fi
 
-get_env_value() {
-  local key="$1"
-  awk -v k="$key" '
-    $0 ~ ("^" k "=") {
-      sub("^[^=]*=", "", $0)
-      print $0
-      exit
-    }
-  ' "$ENV_FILE"
-}
-
 write_state() {
   local id="$1"
   mkdir -p "$(dirname "$STATE_FILE")"
@@ -111,7 +102,7 @@ UPDATED_AT_UTC=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 STATE
 }
 
-ONBOARDING_ENABLED="$(get_env_value "MASTODON_ONBOARDING_ENABLED")"
+ONBOARDING_ENABLED="${MASTODON_ONBOARDING_ENABLED:-}"
 if [[ -z "$ONBOARDING_ENABLED" ]]; then
   ONBOARDING_ENABLED="true"
 fi
@@ -121,7 +112,7 @@ if [[ "$SEED_CURRENT" != "true" && "$ONBOARDING_ENABLED" != "true" ]]; then
   exit 0
 fi
 
-ADMIN_USERNAME="$(get_env_value "MASTODON_ONBOARDING_ADMIN")"
+ADMIN_USERNAME="${MASTODON_ONBOARDING_ADMIN:-}"
 if [[ -z "$ADMIN_USERNAME" ]]; then
   ADMIN_USERNAME="admin"
 fi
@@ -129,7 +120,7 @@ if [[ -n "$ADMIN_OVERRIDE" ]]; then
   ADMIN_USERNAME="$ADMIN_OVERRIDE"
 fi
 
-STARTERS_CSV="$(get_env_value "MASTODON_ONBOARDING_STARTERS")"
+STARTERS_CSV="${MASTODON_ONBOARDING_STARTERS:-}"
 if [[ -z "$STARTERS_CSV" ]]; then
   STARTERS_CSV="admin"
 fi
@@ -141,12 +132,10 @@ if ! [[ "$LIMIT" =~ ^[0-9]+$ ]] || [[ "$LIMIT" -lt 1 ]]; then
   die "--limit must be a positive integer"
 fi
 
-COMPOSE_ARGS=(-f "$REPO_DIR/docker-compose.yml" -f "$REPO_DIR/docker-compose.mastodon.yml")
-
 if [[ "$SEED_CURRENT" == "true" ]]; then
   info "Seeding onboarding state to current max local user ID"
   MAX_ID="$({
-    docker compose "${COMPOSE_ARGS[@]}" exec -T mastodon-web bundle exec rails runner "puts(User.joins(:account).where(accounts: { domain: nil }).maximum(:id) || 0)"
+    compose_mastodon exec -T mastodon-web bundle exec rails runner "puts(User.joins(:account).where(accounts: { domain: nil }).maximum(:id) || 0)"
   } | tail -n 1 | tr -d '\r')"
   [[ -n "$MAX_ID" ]] || MAX_ID="0"
   write_state "$MAX_ID"
@@ -169,12 +158,14 @@ fi
 info "Running welcome cycle (last_id=$LAST_ID, limit=$LIMIT, admin=$ADMIN_USERNAME, dry_run=$DRY_RUN)"
 
 RUN_OUTPUT="$({
-  docker compose "${COMPOSE_ARGS[@]}" exec -T \
+  compose_mastodon exec -T \
     -e ONBOARDING_LAST_ID="$LAST_ID" \
     -e ONBOARDING_LIMIT="$LIMIT" \
     -e ONBOARDING_ADMIN="$ADMIN_USERNAME" \
     -e ONBOARDING_STARTERS="$STARTERS_CSV" \
     -e ONBOARDING_DRY_RUN="$DRY_RUN" \
+    -e ONBOARDING_INSTANCE_NAME="${MASTODON_INSTANCE_NAME:-${MASTODON_LOCAL_DOMAIN:-our instance}}" \
+    -e ONBOARDING_MAIN_SITE="${MASTODON_MAIN_SITE_URL:-}" \
     mastodon-web bundle exec rails runner - <<'RUBY'
 require 'json'
 
@@ -183,6 +174,8 @@ limit = Integer(ENV.fetch('ONBOARDING_LIMIT', '20'))
 admin_username = ENV.fetch('ONBOARDING_ADMIN', 'admin')
 starters_csv = ENV.fetch('ONBOARDING_STARTERS', 'admin')
 dry_run = ENV.fetch('ONBOARDING_DRY_RUN', 'false') == 'true'
+instance_name = ENV.fetch('ONBOARDING_INSTANCE_NAME', 'our instance')
+main_site = ENV.fetch('ONBOARDING_MAIN_SITE', '')
 
 admin = Account.find_by(username: admin_username, domain: nil)
 raise "admin account not found: #{admin_username}" if admin.nil?
@@ -225,7 +218,7 @@ scope.each do |user|
 
   mention = "@#{account.username}"
   text = <<~MSG.strip
-    #{mention} welcome to Lorenzo Social.
+    #{mention} welcome to #{instance_name}.
 
     Quick start:
     - Set up your profile and bio
@@ -234,9 +227,8 @@ scope.each do |user|
 
     Starter follows:
     #{starter_block}
-
-    Main site: https://lscaturchio.xyz
   MSG
+  text += "\n\nMain site: #{main_site}" unless main_site.empty?
 
   begin
     if dry_run

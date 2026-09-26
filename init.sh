@@ -1,125 +1,67 @@
 #!/usr/bin/env bash
-# init.sh — Bootstrap gr8monk3ys/pi-lab homelab on a fresh Raspberry Pi
-# Usage: curl -fsSL https://raw.githubusercontent.com/gr8monk3ys/pi-lab/main/init.sh | bash
-# Or clone first: git clone git@github.com:gr8monk3ys/pi-lab.git ~/homelab && ~/homelab/init.sh
-
+# init.sh — bring a fresh Raspberry Pi (64-bit Raspberry Pi OS, 8 GB) up to a
+# running pi-lab. Safe to re-run: every step is idempotent.
+#
+#   curl -fsSL https://raw.githubusercontent.com/gr8monk3ys/pi-lab/main/init.sh | bash
+#   # or: git clone git@github.com:gr8monk3ys/pi-lab.git ~/homelab && ~/homelab/init.sh
+#
+# Steps: prerequisites (git, make, curl, Docker) -> clone/update ~/homelab ->
+# `make env` -> pause for you to fill .env -> `make bootstrap` (hardening, stack,
+# automation). Manual follow-ups: docs/playbooks/first-boot.md.
 set -euo pipefail
 
-REPO="git@github.com:gr8monk3ys/pi-lab.git"
-HOMELAB_DIR="$HOME/homelab"
-BLUE='\033[0;34m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; RED='\033[0;31m'; NC='\033[0m'
+REPO_URL="${PI_LAB_REPO_URL:-git@github.com:gr8monk3ys/pi-lab.git}"
+HOMELAB_DIR="${HOMELAB_DIR:-$HOME/homelab}"
+say() { printf '\033[0;34m[init]\033[0m %s\n' "$*"; }
+die() {
+  printf '\033[0;31m[init]\033[0m %s\n' "$*" >&2
+  exit 1
+}
 
-info()    { echo -e "${BLUE}[init]${NC} $*"; }
-success() { echo -e "${GREEN}[ok]${NC} $*"; }
-warn()    { echo -e "${YELLOW}[warn]${NC} $*"; }
-die()     { echo -e "${RED}[error]${NC} $*" >&2; exit 1; }
+[[ "$(id -u)" -ne 0 ]] || die "run as your normal user (sudo is used where needed)"
 
-# ── 1. Prerequisites ───────────────────────────────────────────────────────────
-info "Checking prerequisites..."
-for cmd in git docker curl; do
-  command -v "$cmd" &>/dev/null || die "'$cmd' not found. Install it first."
+say "prerequisites"
+missing=()
+for cmd in git make curl gpg openssl python3 jq; do
+  command -v "$cmd" >/dev/null 2>&1 || missing+=("$cmd")
 done
-docker compose version &>/dev/null || die "Docker Compose plugin not found."
-success "Prerequisites OK"
-
-# ── 2. Clone repo if not already present ──────────────────────────────────────
-if [[ -d "$HOMELAB_DIR/.git" ]]; then
-  info "Repo already present at $HOMELAB_DIR, pulling latest..."
-  git -C "$HOMELAB_DIR" pull --ff-only
-else
-  info "Cloning pi-lab repo..."
-  git clone "$REPO" "$HOMELAB_DIR"
+if ((${#missing[@]} > 0)); then
+  missing=("${missing[@]/#gpg/gnupg}")
+  sudo apt-get update -qq && sudo apt-get install -y -qq "${missing[@]}"
 fi
-success "Repo ready at $HOMELAB_DIR"
+if ! command -v docker >/dev/null 2>&1; then
+  say "installing Docker (get.docker.com)"
+  curl -fsSL https://get.docker.com | sudo sh
+  sudo usermod -aG docker "$(id -un)"
+  die "Docker installed; log out and back in (docker group), then re-run init.sh"
+fi
+docker compose version >/dev/null 2>&1 || die "Docker Compose plugin missing (apt-get install docker-compose-plugin)"
 
+if [[ -d "$HOMELAB_DIR/.git" && -f "$HOMELAB_DIR/.env" ]]; then
+  # Already deployed: a Deploy, not a plain pull, so runtime files that leave git
+  # (e.g. n8n/config, n8n's encryption key) survive. update.sh restarts the stack.
+  say "updating $HOMELAB_DIR"
+  git -C "$HOMELAB_DIR" fetch -q origin
+  git -C "$HOMELAB_DIR" show origin/main:scripts/ops/update.sh | REPO_DIR="$HOMELAB_DIR" bash
+elif [[ -d "$HOMELAB_DIR/.git" ]]; then
+  # Cloned but never deployed (no .env): nothing runtime to keep yet.
+  say "updating $HOMELAB_DIR"
+  git -C "$HOMELAB_DIR" pull -q --ff-only
+else
+  say "cloning into $HOMELAB_DIR"
+  git clone "$REPO_URL" "$HOMELAB_DIR"
+fi
 cd "$HOMELAB_DIR"
 
-# ── 3. .env setup ─────────────────────────────────────────────────────────────
-if [[ -f .env ]]; then
-  warn ".env already exists, skipping. Edit manually if needed."
-else
-  info "Creating .env from .env.example..."
-  cp .env.example .env
-  warn "IMPORTANT: Edit ~/homelab/.env and fill in real secrets before continuing!"
-  warn "Run: nano ~/homelab/.env"
-  read -rp "Press Enter once .env is filled in..."
+make -s env
+# Placeholders that must be real before the stack starts. Mastodon's are filled
+# later by `make mastodon-quickstart`, only if you run Mastodon.
+placeholders() { grep -E '^[A-Z0-9_]+=(base64:)?change-me' .env | grep -v '^MASTODON_' | cut -d= -f1 | xargs; }
+if [[ -n "$(placeholders)" ]]; then
+  say "fill in these values in $HOMELAB_DIR/.env, then press Enter: $(placeholders)"
+  read -r _ </dev/tty
+  [[ -z "$(placeholders)" ]] || die "placeholders remain in .env: $(placeholders)"
 fi
 
-# ── 4. SSH hardening ──────────────────────────────────────────────────────────
-info "Setting up SSH hardening..."
-SSH_CONF="/etc/ssh/sshd_config.d/hardening.conf"
-if [[ -f "$SSH_CONF" ]]; then
-  warn "SSH hardening already applied, skipping."
-else
-  sudo tee "$SSH_CONF" > /dev/null << 'EOF'
-Port 2222
-PasswordAuthentication no
-PubkeyAuthentication yes
-AuthorizedKeysFile .ssh/authorized_keys
-MaxAuthTries 3
-LoginGraceTime 30
-PermitRootLogin no
-AllowUsers gr8monk3ys
-EOF
-  sudo sshd -t && sudo systemctl restart ssh
-  success "SSH hardened (port 2222, key-only auth)"
-  warn "Future SSH: ssh -p 2222 gr8monk3ys@<pi-ip>"
-fi
-
-# ── 5. UFW firewall ───────────────────────────────────────────────────────────
-info "Setting up UFW firewall..."
-if ! command -v ufw &>/dev/null; then
-  sudo apt-get install -y ufw
-fi
-sudo ufw --force reset
-sudo ufw default deny incoming
-sudo ufw default allow outgoing
-sudo ufw allow from 172.16.0.0/24 to any port 2222 proto tcp comment 'SSH LAN only'
-sudo ufw allow from 172.16.0.0/24 to any port 81   proto tcp comment 'NPM admin LAN only'
-sudo ufw allow 53/tcp  comment 'Pihole DNS'
-sudo ufw allow 53/udp  comment 'Pihole DNS'
-sudo ufw allow 80/tcp  comment 'NPM HTTP'
-sudo ufw allow 443/tcp comment 'NPM HTTPS'
-sudo ufw allow 51820/udp comment 'WireGuard'
-sudo ufw allow 6881/tcp  comment 'qBittorrent P2P'
-sudo ufw allow 6881/udp  comment 'qBittorrent P2P'
-sudo ufw allow 22000/tcp comment 'Syncthing transfer'
-sudo ufw allow 21027/udp comment 'Syncthing discovery'
-sudo ufw --force enable
-success "UFW firewall enabled"
-
-# ── 6. acme.sh (TLS certs) ────────────────────────────────────────────────────
-info "Checking acme.sh..."
-if [[ ! -f "$HOME/.acme.sh/acme.sh" ]]; then
-  info "Installing acme.sh..."
-  curl -fsSL https://get.acme.sh | sh -s email=admin@lscaturchio.xyz
-  source "$HOME/.acme.sh/acme.sh.env"
-fi
-success "acme.sh ready — set CF_Token and run cert issuance after DNS propagates"
-
-# ── 7. Start Docker services ──────────────────────────────────────────────────
-info "Starting Docker services..."
-docker compose up -d
-success "Docker services started"
-
-# ── 8. Daily git auto-commit cron ─────────────────────────────────────────────
-info "Setting up daily auto-commit cron..."
-CRON_JOB='0 2 * * * cd ~/homelab && git add -A && git diff --cached --quiet || git commit -m "auto: $(date +%F)" && git push >> ~/homelab/.git/cron.log 2>&1'
-if crontab -l 2>/dev/null | grep -q 'auto:'; then
-  warn "Auto-commit cron already set up, skipping."
-else
-  (crontab -l 2>/dev/null; echo "$CRON_JOB") | crontab -
-  success "Auto-commit cron installed"
-fi
-
-echo ""
-success "══════════════════════════════════════════"
-success " Homelab init complete!"
-success "══════════════════════════════════════════"
-echo ""
-info "Next steps:"
-echo "  1. NPM admin:     http://$(hostname -I | awk '{print $1}'):81"
-echo "  2. TLS certs:     CF_Token=<token> ~/.acme.sh/acme.sh --issue --dns dns_cf \\"
-echo "                      -d lscaturchio.xyz -d '*.lscaturchio.xyz' --server letsencrypt"
-echo "  3. Services:      docker compose ps"
-echo ""
+make -s bootstrap
+say "done — dashboard: http://$(hostname -I | awk '{print $1}'):3000"

@@ -5,7 +5,7 @@ Description=Daily Raspberry Pi state snapshot timer
 OnCalendar=*-*-* 02:30:00
 Persistent=true
 RandomizedDelaySec=10m
-Unit=pi-state-snapshot.service
+Unit=pi-lab-job@pi-state-snapshot.service
 
 [Install]
 WantedBy=timers.target

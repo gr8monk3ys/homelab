@@ -1,8 +1,0 @@
-[Unit]
-Description=Mastodon onboarding welcome automation
-After=network-online.target
-
-[Service]
-Type=oneshot
-WorkingDirectory=__REPO_DIR__
-ExecStart=/bin/bash __REPO_DIR__/scripts/apps/mastodon_onboarding_welcome.sh

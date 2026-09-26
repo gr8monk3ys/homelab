@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_DIR="${REPO_DIR:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
-ENV_FILE="${ENV_FILE:-$REPO_DIR/.env}"
+# shellcheck source=scripts/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
+pilab_init mastodon-antispam-guardrails
 MODE="baseline"
 
 usage() {
@@ -37,15 +37,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-if [[ ! -f "$ENV_FILE" ]]; then
-  echo "Missing env file: $ENV_FILE" >&2
-  exit 1
-fi
-
-set -a
-# shellcheck disable=SC1090
-source "$ENV_FILE"
-set +a
+[[ -f "$ENV_FILE" ]] || die "missing env file: $ENV_FILE"
 
 case "$MODE" in
   baseline)
@@ -67,11 +59,9 @@ if [[ -n "${HCAPTCHA_SITE_KEY:-}" && -n "${HCAPTCHA_SECRET_KEY:-}" ]]; then
   CAPTCHA_READY="true"
 fi
 
-COMPOSE_ARGS=(-f "$REPO_DIR/docker-compose.yml" -f "$REPO_DIR/docker-compose.mastodon.yml")
-
 echo "[mastodon-antispam] mode=$MODE registrations_mode=$TARGET_REGISTRATION_MODE captcha_ready=$CAPTCHA_READY"
 
-docker compose "${COMPOSE_ARGS[@]}" exec -T \
+compose_mastodon exec -T \
   -e ANTI_SPAM_REG_MODE="$TARGET_REGISTRATION_MODE" \
   -e ANTI_SPAM_CLOSED_MESSAGE="$CLOSED_MESSAGE" \
   -e ANTI_SPAM_CAPTCHA_READY="$CAPTCHA_READY" \

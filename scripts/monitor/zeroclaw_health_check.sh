@@ -1,117 +1,42 @@
 #!/usr/bin/env bash
+# ZeroClaw health: service state, restart count growth and the zeroclaw doctors.
+# Problems become one de-duplicated Alert; the job fails only if the checker breaks.
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_DIR="${REPO_DIR:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
+# shellcheck source=scripts/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
+pilab_init zeroclaw-health
+require_cmds zeroclaw systemctl
 
-if [[ -f "$REPO_DIR/.env" ]]; then
-  set -a
-  # shellcheck disable=SC1091
-  source "$REPO_DIR/.env"
-  set +a
-fi
-
-ALERT_URL="${NTFY_ALERT_URL:-${PI_LAB_ALERT_URL:-http://127.0.0.1:2586/pi-lab-alerts}}"
-ALERT_REPEAT_SECONDS="${PI_LAB_ALERT_REPEAT_SECONDS:-3600}"
-STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/pi-lab"
-STATE_FILE="$STATE_DIR/zeroclaw-monitor.state"
-mkdir -p "$STATE_DIR"
-
-prev_restarts=0
-last_alert_hash=""
-last_alert_epoch=0
-if [[ -f "$STATE_FILE" ]]; then
-  # shellcheck disable=SC1090
-  source "$STATE_FILE"
-fi
+restarts_file="$PILAB_STATE_DIR/zeroclaw-restarts"
+prev_restarts="$(cat "$restarts_file" 2>/dev/null || echo 0)"
+[[ "$prev_restarts" =~ ^[0-9]+$ ]] || prev_restarts=0
 
 active_state="$(systemctl --user is-active zeroclaw.service 2>/dev/null || true)"
-restart_count="$(systemctl --user show zeroclaw.service -p NRestarts --value 2>/dev/null || echo 0)"
-restart_count="${restart_count:-0}"
-
+restarts="$(systemctl --user show zeroclaw.service -p NRestarts --value 2>/dev/null || echo 0)"
+[[ "$restarts" =~ ^[0-9]+$ ]] || restarts=0
 doctor_out="$(zeroclaw doctor 2>&1 || true)"
 channel_out="$(zeroclaw channel doctor 2>&1 || true)"
 
 issues=()
-if [[ "$active_state" != "active" ]]; then
-  issues+=("zeroclaw.service is not active (state=$active_state)")
-fi
+[[ "$active_state" == active ]] || issues+=("zeroclaw.service is not active (state=$active_state)")
+((restarts <= prev_restarts)) || issues+=("zeroclaw.service restarted ($prev_restarts -> $restarts)")
 
-if [[ "$restart_count" =~ ^[0-9]+$ ]] && [[ "$prev_restarts" =~ ^[0-9]+$ ]]; then
-  if (( restart_count > prev_restarts )); then
-    issues+=("zeroclaw.service restart count increased ($prev_restarts -> $restart_count)")
-  fi
-else
-  issues+=("unable to parse restart counts (prev=$prev_restarts current=$restart_count)")
-fi
-
-doctor_error_lines="$(printf '%s\n' "$doctor_out" | grep '❌' || true)"
-doctor_hard_failures="$(printf '%s\n' "$doctor_error_lines" \
-  | grep -Ev 'scheduler unhealthy \(ok=true|channel:telegram stale \(ok=true' || true)"
-if [[ -n "$doctor_hard_failures" ]]; then
+# Known soft warnings from the doctor are ignored; any other ❌ line is a failure.
+if printf '%s\n' "$doctor_out" | grep '❌' |
+  grep -Evq 'scheduler unhealthy \(ok=true|channel:telegram stale \(ok=true'; then
   issues+=("zeroclaw doctor reported hard failures")
 fi
-
-if ! printf '%s\n' "$channel_out" | grep -Eq 'Telegram[[:space:]]+healthy'; then
+printf '%s\n' "$channel_out" | grep -Eq 'Telegram[[:space:]]+healthy' ||
   issues+=("zeroclaw channel doctor: Telegram not healthy")
+
+summary="$(printf '%s\n' "$channel_out" | grep -Eo '[0-9]+ unhealthy, [0-9]+ timed out' | tail -n 1 || true)"
+if [[ -n "$summary" ]]; then
+  read -r unhealthy _ timed_out _ <<<"${summary//,/}"
+  ((unhealthy == 0)) || issues+=("channel doctor reports $unhealthy unhealthy channels")
+  ((timed_out == 0)) || issues+=("channel doctor reports $timed_out timed out channels")
 fi
 
-status_line="$(printf '%s\n' "$channel_out" | grep -E 'Summary: [0-9]+ healthy, [0-9]+ unhealthy, [0-9]+ timed out' | tail -n 1 || true)"
-if [[ -n "$status_line" ]]; then
-  unhealthy="$(printf '%s\n' "$status_line" | sed -E 's/.* ([0-9]+) unhealthy,.*/\1/')"
-  timed_out="$(printf '%s\n' "$status_line" | sed -E 's/.* ([0-9]+) timed out.*/\1/')"
-  if [[ "$unhealthy" =~ ^[0-9]+$ ]] && (( unhealthy > 0 )); then
-    issues+=("channel doctor reports $unhealthy unhealthy channels")
-  fi
-  if [[ "$timed_out" =~ ^[0-9]+$ ]] && (( timed_out > 0 )); then
-    issues+=("channel doctor reports $timed_out timed out channels")
-  fi
-fi
+echo "$restarts" >"$restarts_file"
 
-alert_sent=false
-now_epoch="$(date +%s)"
-if (( ${#issues[@]} > 0 )); then
-  message="[pi-lab] ZeroClaw health alert on $(hostname) at $(date -Is)"
-  for issue in "${issues[@]}"; do
-    message+=$'\n- '
-    message+="$issue"
-  done
-
-  alert_hash="$(printf '%s' "$message" | shasum | awk '{print $1}')"
-  should_send=0
-  if [[ "$alert_hash" != "$last_alert_hash" ]]; then
-    should_send=1
-  elif (( now_epoch - last_alert_epoch >= ALERT_REPEAT_SECONDS )); then
-    should_send=1
-  fi
-
-  if (( should_send == 1 )); then
-    if curl -fsS -m 10 \
-      -H "Title: pi-lab zeroclaw alert" \
-      -H "Priority: high" \
-      -H "Tags: warning,robot" \
-      -d "$message" \
-      "$ALERT_URL" >/dev/null 2>&1; then
-      alert_sent=true
-      last_alert_hash="$alert_hash"
-      last_alert_epoch="$now_epoch"
-    fi
-  fi
-
-  printf '%s\n' "$message" >&2
-else
-  echo "zeroclaw health check ok at $(date -Is)"
-fi
-
-cat > "$STATE_FILE" <<STATE
-prev_restarts=$restart_count
-last_alert_hash=$last_alert_hash
-last_alert_epoch=$last_alert_epoch
-STATE
-
-if (( ${#issues[@]} > 0 )); then
-  if [[ "$alert_sent" == "true" ]]; then
-    echo "alert sent to $ALERT_URL" >&2
-  fi
-  exit 1
-fi
+report_issues zeroclaw-health "pi-lab zeroclaw alert" "warning,robot" "ZeroClaw health problems" "${issues[@]}"

@@ -136,8 +136,8 @@ jellyfin/config/log/
 jellyfin/config/data/
 jellyfin/config/root/
 
-# Scrutiny InfluxDB data (time-series, auto-rebuilt)
-scrutiny/influxdb/
+# Data left on the Pi by the retired Scrutiny service (delete by hand)
+scrutiny/
 
 # Speedtest Tracker runtime (sqlite db, keys, nginx cache)
 speedtest-tracker/database.sqlite*
@@ -162,9 +162,13 @@ lidarr/Sentry/
 
 # Mastodon runtime data (database, redis, uploaded media)
 mastodon/postgres/
+# Old clusters kept by make mastodon-postgres-upgrade, and its scratch space
+mastodon/postgres-*/
+mastodon/.pg-upgrade.*/
 mastodon/redis/
 mastodon/public-system/
 mastodon/drafts/
+mastodon/onboarding_welcome_state.env
 
 # ============================================================
 # Secrets that must never be tracked (untracked 2026-08;
@@ -213,3 +217,13 @@ vaultwarden/rsa_key.pub.der
 # Runtime pid files
 *.pid
 radarr/Sentry/
+
+# ── Runtime files that must never be tracked (untracked 2026-09; `make update`
+#    keeps the live copies when a checkout that still tracks them fast-forwards) ──
+*.sqlite3-wal
+*.sqlite3-shm
+n8n/config
+n8n/crash.journal
+**/lockfile
+**/storage.lock
+syncthing/config/syncthing.lock

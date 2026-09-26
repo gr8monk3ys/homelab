@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_DIR="${REPO_DIR:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
+# shellcheck source=scripts/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
+pilab_init mastodon-schedule-drafts
 
 FILE=""
 INDICES=""
@@ -55,18 +56,9 @@ done
 [[ -n "$FILE" ]] || { echo "--file is required" >&2; exit 1; }
 [[ -f "$FILE" ]] || { echo "file not found: $FILE" >&2; exit 1; }
 
-if [[ -f "$REPO_DIR/.env" ]]; then
-  set -a
-  # shellcheck disable=SC1091
-  source "$REPO_DIR/.env"
-  set +a
-fi
-
 if [[ -z "$AUTHOR" ]]; then
-  AUTHOR="${MASTODON_CONTENT_AUTHOR:-${MASTODON_ONBOARDING_ADMIN:-gr8monk3ys}}"
+  AUTHOR="${MASTODON_CONTENT_AUTHOR:-${MASTODON_ONBOARDING_ADMIN:-admin}}"
 fi
-
-COMPOSE_ARGS=(-f "$REPO_DIR/docker-compose.yml" -f "$REPO_DIR/docker-compose.mastodon.yml")
 
 if [[ -n "$INDICES" ]]; then
   selected='[]'
@@ -96,7 +88,7 @@ if [[ "$DRY_RUN" == "true" ]]; then
   exit 0
 fi
 
-docker compose "${COMPOSE_ARGS[@]}" exec -T \
+compose_mastodon exec -T \
   -e SCHEDULE_AUTHOR="$AUTHOR" \
   -e SCHEDULE_PAYLOAD="$selected" \
   mastodon-web bundle exec rails runner - <<'RUBY'

@@ -1,117 +1,81 @@
 #!/usr/bin/env bash
-# App-data backup for services whose state is NOT covered by the Mastodon or
-# secrets backups: Nextcloud DB, Paperless DB, Vaultwarden.
-# - Stops nothing; uses docker exec pg_dump for the Postgres databases and an
-#   online sqlite backup for Vaultwarden.
-# - Nextcloud user files (nextcloud/data) and Paperless documents
-#   (paperless/media) are large; this script backs up the databases plus the
-#   full Vaultwarden data dir. Extend deliberately if you want file data too.
+# Local app-data backup for state not covered by the Mastodon or secrets sets,
+# as a Local backup of the "appdata" set:
+#   - Nextcloud and Paperless Postgres (pg_dump custom format, validated)
+#   - Vaultwarden: online sqlite copy + data dir (attachments, sends, keys)
+#   - small hand-built config that lives in sqlite: NPM proxy hosts,
+#     Grafana dashboards, Uptime Kuma monitors
+# offsite_push.sh ships it offsite.
+#
+# Not included, deliberately: Nextcloud user files (nextcloud/data) and Paperless
+# documents (paperless/media) — too large for the git-branch offsite adapter.
 set -euo pipefail
-umask 077
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_DIR="${REPO_DIR:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
-ENV_FILE="${ENV_FILE:-$REPO_DIR/.env}"
+# shellcheck source=scripts/lib/local_backup.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/local_backup.sh"
+pilab_init appdata-backup
+require_cmds docker tar sha256sum find python3
 
-if [[ -f "$ENV_FILE" ]]; then
-  set -a
-  # shellcheck disable=SC1090
-  source "$ENV_FILE"
-  set +a
-fi
+local_backup_begin appdata
+out="$LOCAL_BACKUP_DIR"
 
-BACKUP_ROOT="${APPDATA_BACKUP_DIR:-$HOME/.local/state/appdata-backups}"
-BACKUP_KEEP_DAYS="${APPDATA_BACKUP_KEEP_DAYS:-14}"
-ALERT_URL="${PI_LAB_ALERT_URL:-}"
-TIMESTAMP="$(date -u +%Y-%m-%dT%H-%M-%SZ)"
-SNAPSHOT_DIR="$BACKUP_ROOT/$TIMESTAMP"
-
-log() { echo "[appdata-backup] $*"; }
-
-alert() {
-  if [[ -n "$ALERT_URL" ]] && command -v curl >/dev/null 2>&1; then
-    curl -fsS -m 10 -H "Title: appdata backup FAILED" -d "$*" "$ALERT_URL" >/dev/null 2>&1 || true
-  fi
+dump_db() { # <container> <db/user> <file>
+  log "dumping $2 from $1"
+  docker exec "$1" pg_dump -U "$2" -d "$2" -Fc >"$out/$3" || die "$2 pg_dump failed"
+  [[ -s "$out/$3" ]] || die "$2 dump is empty"
+  pg_dump_readable "$1" "$out/$3" || die "pg_restore cannot read $3"
 }
 
-die() {
-  echo "[appdata-backup] ERROR: $*" >&2
-  alert "$*"
-  exit 1
-}
+dump_db nextcloud-db nextcloud nextcloud.dump
+dump_db paperless-db paperless paperless.dump
 
-for cmd in docker tar sha256sum find; do
-  command -v "$cmd" >/dev/null 2>&1 || die "required command missing: $cmd"
-done
-
-mkdir -p "$SNAPSHOT_DIR"
-log "Starting backup at $TIMESTAMP"
-
-# ── Nextcloud PostgreSQL ──────────────────────────────────────────────────────
-log "Dumping Nextcloud PostgreSQL (custom format)"
-docker exec nextcloud-db pg_dump -U nextcloud -d nextcloud -Fc \
-  > "$SNAPSHOT_DIR/nextcloud.dump" \
-  || die "nextcloud pg_dump failed"
-[[ -s "$SNAPSHOT_DIR/nextcloud.dump" ]] || die "nextcloud dump is empty"
-
-# ── Paperless PostgreSQL ──────────────────────────────────────────────────────
-log "Dumping Paperless PostgreSQL (custom format)"
-docker exec paperless-db pg_dump -U paperless -d paperless -Fc \
-  > "$SNAPSHOT_DIR/paperless.dump" \
-  || die "paperless pg_dump failed"
-[[ -s "$SNAPSHOT_DIR/paperless.dump" ]] || die "paperless dump is empty"
-
-# ── Vaultwarden (sqlite + attachments/keys) ───────────────────────────────────
-VW_DIR="$REPO_DIR/vaultwarden"
-VW_DB="$VW_DIR/db.sqlite3"
-if [[ -f "$VW_DB" ]]; then
-  log "Snapshotting Vaultwarden sqlite database (online backup)"
-  if command -v sqlite3 >/dev/null 2>&1; then
-    sqlite3 "$VW_DB" ".backup '$SNAPSHOT_DIR/vaultwarden-db.sqlite3'" \
-      || die "vaultwarden sqlite3 .backup failed"
-  elif command -v python3 >/dev/null 2>&1; then
-    python3 - "$VW_DB" "$SNAPSHOT_DIR/vaultwarden-db.sqlite3" <<'PY' || die "vaultwarden python sqlite backup failed"
-import sqlite3, sys
-src = sqlite3.connect(sys.argv[1])
-dst = sqlite3.connect(sys.argv[2])
-with dst:
-    src.backup(dst)
-dst.close(); src.close()
-PY
+# Online (consistent while the app runs) copy of a live sqlite database.
+sqlite_copy() { # <repo-relative db> <file name in the backup>
+  local db="$REPO_DIR/$1"
+  if [[ ! -e "$db" ]]; then
+    skipped+=("$1 (absent)")
+  elif [[ ! -r "$db" ]]; then
+    unreadable+=("$1")
+    skipped+=("$1 (unreadable by $(id -un))")
+    warn "$1 is not readable by $(id -un); it is missing from this backup"
   else
-    die "neither sqlite3 nor python3 available for a consistent Vaultwarden backup"
+    log "copying $1 (sqlite online backup)"
+    python3 - "$db" "$out/$2" <<'PY' || die "sqlite backup of $1 failed"
+import sqlite3, sys
+
+def copy(uri):
+    src, dst = sqlite3.connect(uri, uri=True), sqlite3.connect(sys.argv[2])
+    with dst:
+        src.backup(dst)
+    dst.close(); src.close()
+
+try:
+    copy(f"file:{sys.argv[1]}?mode=ro")
+except sqlite3.OperationalError:
+    # A cleanly stopped WAL database whose directory we can't write: read-only
+    # needs to create -shm. Nothing is writing it, so read it as immutable.
+    copy(f"file:{sys.argv[1]}?immutable=1")
+PY
   fi
-  [[ -s "$SNAPSHOT_DIR/vaultwarden-db.sqlite3" ]] || die "vaultwarden db snapshot is empty"
+}
 
-  log "Archiving Vaultwarden data dir (attachments, sends, rsa keys, config)"
-  tar -C "$VW_DIR" \
-    --exclude='./db.sqlite3' --exclude='./db.sqlite3-wal' --exclude='./db.sqlite3-shm' \
-    --exclude='./icon_cache' --exclude='./tmp' \
-    -czf "$SNAPSHOT_DIR/vaultwarden-data.tar.gz" . \
-    || die "vaultwarden data archive failed"
+skipped=()
+unreadable=()
+sqlite_copy vaultwarden/db.sqlite3 vaultwarden-db.sqlite3
+if [[ -d "$REPO_DIR/vaultwarden" ]]; then
+  tar -C "$REPO_DIR/vaultwarden" --exclude='./db.sqlite3*' --exclude='./icon_cache' --exclude='./tmp' \
+    -czf "$out/vaultwarden-data.tar.gz" . || die "vaultwarden data archive failed"
+fi
+sqlite_copy npm/data/database.sqlite npm-database.sqlite
+sqlite_copy grafana/grafana.db grafana.db
+sqlite_copy uptime-kuma/kuma.db uptime-kuma.db
+
+local_backup_commit "not_included=nextcloud/data paperless/media" "skipped=${skipped[*]}"
+
+# Files that exist but can't be read are a silent gap unless someone hears about it.
+if ((${#unreadable[@]} > 0)); then
+  alert_once appdata-unreadable "pi-lab backup gap" default "warning,floppy_disk" \
+    "The appdata backup could not read: ${unreadable[*]}. Grant read access with: make harden"
 else
-  log "WARNING: $VW_DB not found — skipping Vaultwarden"
+  alert_clear appdata-unreadable
 fi
-
-# ── Manifest, checksums, retention ────────────────────────────────────────────
-cat > "$SNAPSHOT_DIR/manifest.txt" <<MANIFEST
-timestamp_utc=$TIMESTAMP
-hostname=$(hostname)
-backup_root=$BACKUP_ROOT
-contents=nextcloud.dump paperless.dump vaultwarden-db.sqlite3 vaultwarden-data.tar.gz
-note=Nextcloud user files (nextcloud/data) and Paperless media (paperless/media) are NOT included.
-MANIFEST
-
-(
-  cd "$SNAPSHOT_DIR"
-  sha256sum ./* > SHA256SUMS
-)
-
-ln -sfn "$TIMESTAMP" "$BACKUP_ROOT/LATEST"
-
-if [[ "$BACKUP_KEEP_DAYS" =~ ^[0-9]+$ ]]; then
-  find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -name '20*' -mtime "+$BACKUP_KEEP_DAYS" -print -exec rm -rf {} +
-fi
-
-log "Backup complete: $SNAPSHOT_DIR"
-ls -lh "$SNAPSHOT_DIR"

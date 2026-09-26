@@ -1,20 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_DIR="${REPO_DIR:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
-ENV_FILE="${ENV_FILE:-$REPO_DIR/.env}"
+# shellcheck source=scripts/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
+pilab_init mastodon-cloudflare-tunnel
 
 BLUE='\033[0;34m'
 GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-RED='\033[0;31m'
 NC='\033[0m'
 
 info() { echo -e "${BLUE}[mastodon-cf]${NC} $*"; }
 ok() { echo -e "${GREEN}[ok]${NC} $*"; }
-warn() { echo -e "${YELLOW}[warn]${NC} $*"; }
-die() { echo -e "${RED}[error]${NC} $*" >&2; exit 1; }
 
 usage() {
   cat <<'USAGE'
@@ -82,45 +78,18 @@ if [[ ! -f "$ENV_FILE" ]]; then
   fi
 fi
 
-get_env_value() {
-  local key="$1"
-  awk -v k="$key" '
-    $0 ~ ("^" k "=") {
-      sub("^[^=]*=", "", $0)
-      print $0
-      exit
-    }
-  ' "$ENV_FILE"
-}
-
-set_env_value() {
-  local key="$1"
-  local value="$2"
-  local tmp
-  tmp="$(mktemp)"
-  awk -v k="$key" -v v="$value" '
-    BEGIN { updated = 0 }
-    $0 ~ ("^" k "=") { print k "=" v; updated = 1; next }
-    { print }
-    END {
-      if (updated == 0) print k "=" v
-    }
-  ' "$ENV_FILE" > "$tmp"
-  mv "$tmp" "$ENV_FILE"
-}
-
 if [[ -z "$DOMAIN" ]]; then
-  DOMAIN="$(get_env_value "MASTODON_LOCAL_DOMAIN")"
+  DOMAIN="$(env_get "MASTODON_LOCAL_DOMAIN")"
 fi
 [[ -n "$DOMAIN" ]] || die "Domain not provided and MASTODON_LOCAL_DOMAIN is empty"
 
-EXISTING_DOMAIN="$(get_env_value "MASTODON_LOCAL_DOMAIN")"
-if [[ -n "$EXISTING_DOMAIN" && "$EXISTING_DOMAIN" != "social.example.com" && "$EXISTING_DOMAIN" != "$DOMAIN" ]]; then
+EXISTING_DOMAIN="$(env_get "MASTODON_LOCAL_DOMAIN")"
+if MASTODON_LOCAL_DOMAIN="$EXISTING_DOMAIN" mastodon_enabled && [[ "$EXISTING_DOMAIN" != "$DOMAIN" ]]; then
   die "Existing MASTODON_LOCAL_DOMAIN is '$EXISTING_DOMAIN'. Refusing to re-point tunnel to '$DOMAIN'."
 fi
 
 if [[ -z "$STREAM_DOMAIN" ]]; then
-  STREAM_FROM_ENV="$(get_env_value "MASTODON_STREAMING_API_BASE_URL")"
+  STREAM_FROM_ENV="$(env_get "MASTODON_STREAMING_API_BASE_URL")"
   if [[ "$STREAM_FROM_ENV" == wss://* ]]; then
     STREAM_DOMAIN="${STREAM_FROM_ENV#wss://}"
   else
@@ -294,30 +263,28 @@ TUNNEL_CREATED="$(printf '%s' "$API_RESULT" | python3 -c 'import json,sys; print
 [[ -n "$TUNNEL_TOKEN" ]] || die "Tunnel token is empty"
 
 info "Saving tunnel values to $ENV_FILE"
-set_env_value "MASTODON_CF_TUNNEL_ID" "$TUNNEL_ID"
-set_env_value "MASTODON_CF_TUNNEL_TOKEN" "$TUNNEL_TOKEN"
+env_set "MASTODON_CF_TUNNEL_ID" "$TUNNEL_ID"
+env_set "MASTODON_CF_TUNNEL_TOKEN" "$TUNNEL_TOKEN"
 
 DESIRED_STREAM_URL="wss://${STREAM_DOMAIN}"
-CURRENT_STREAM_URL="$(get_env_value "MASTODON_STREAMING_API_BASE_URL")"
+CURRENT_STREAM_URL="$(env_get "MASTODON_STREAMING_API_BASE_URL")"
 RELOAD_MASTODON="false"
 if [[ "$CURRENT_STREAM_URL" != "$DESIRED_STREAM_URL" ]]; then
   info "Updating MASTODON_STREAMING_API_BASE_URL to ${DESIRED_STREAM_URL}"
-  set_env_value "MASTODON_STREAMING_API_BASE_URL" "$DESIRED_STREAM_URL"
+  env_set "MASTODON_STREAMING_API_BASE_URL" "$DESIRED_STREAM_URL"
   RELOAD_MASTODON="true"
 fi
-
-COMPOSE_ARGS=(-f "$REPO_DIR/docker-compose.yml" -f "$REPO_DIR/docker-compose.mastodon.yml")
 
 cd "$REPO_DIR"
 if [[ "$RELOAD_MASTODON" == "true" ]]; then
   info "Reloading Mastodon app services for streaming URL change"
-  docker compose "${COMPOSE_ARGS[@]}" up -d mastodon-web mastodon-streaming mastodon-sidekiq
+  compose_mastodon up -d mastodon-web mastodon-streaming mastodon-sidekiq
 fi
 
 info "Starting mastodon-cloudflared service"
-docker compose "${COMPOSE_ARGS[@]}" up -d mastodon-cloudflared
+compose_mastodon up -d mastodon-cloudflared
 
-docker compose "${COMPOSE_ARGS[@]}" ps mastodon-cloudflared
+compose_mastodon ps mastodon-cloudflared
 
 if [[ "$SKIP_PROBES" != "true" ]]; then
   info "Checking public HTTPS health endpoints via Cloudflare (retrying up to 90s)"

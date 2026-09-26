@@ -1,0 +1,16 @@
+# Template for every pi-lab Job: pi-lab-job@<job>.service runs the <job> row of
+# jobs.conf through scripts/run_job.sh. Rendered by scripts/install_automation.sh.
+[Unit]
+Description=pi-lab job %i
+After=network-online.target
+Wants=network-online.target
+OnFailure=pi-lab-job-failed@%i.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=__REPO_DIR__
+Environment=REPO_DIR=__REPO_DIR__
+Environment=PATH=/usr/local/bin:/usr/bin:/bin:%h/.cargo/bin
+ExecStart=/bin/bash __REPO_DIR__/scripts/run_job.sh %i
+TimeoutStartSec=3h
+Nice=10

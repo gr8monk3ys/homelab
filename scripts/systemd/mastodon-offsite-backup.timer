@@ -5,7 +5,7 @@ Description=Daily encrypted offsite Mastodon backup timer
 OnCalendar=*-*-* 04:20:00
 Persistent=true
 RandomizedDelaySec=20m
-Unit=mastodon-offsite-backup.service
+Unit=pi-lab-job@mastodon-offsite-backup.service
 
 [Install]
 WantedBy=timers.target
