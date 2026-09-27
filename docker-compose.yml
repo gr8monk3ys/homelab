@@ -139,7 +139,7 @@ services:
   homepage:
     <<: *service
     container_name: homepage
-    image: ghcr.io/gethomepage/homepage:v2.1.2
+    image: ghcr.io/gethomepage/homepage:v2.4.0
     ports:
       - "3000:3000"
     volumes:
