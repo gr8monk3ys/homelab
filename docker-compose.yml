@@ -385,7 +385,7 @@ services:
   prowlarr:
     <<: *service
     container_name: prowlarr
-    image: lscr.io/linuxserver/prowlarr:2.5.2
+    image: lscr.io/linuxserver/prowlarr:2.6.5
     ports:
       - "9696:9696"
     environment: *lsio-env
