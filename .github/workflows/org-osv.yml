@@ -5,7 +5,10 @@ on:
   schedule:
     - cron: "23 11 23 * *"  # monthly (minute-safe policy)
 
-permissions: read-all
+permissions:
+  actions: read
+  contents: read
+  security-events: write
 
 jobs:
   osv:
