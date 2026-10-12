@@ -363,7 +363,7 @@ services:
   qbittorrent:
     <<: *service
     container_name: qbittorrent
-    image: lscr.io/linuxserver/qbittorrent:5.2.3
+    image: lscr.io/linuxserver/qbittorrent:5.2.4
     ports:
       - "8090:8080"
       - "6881:6881"
