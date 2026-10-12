@@ -82,6 +82,7 @@ remote_files() { git -C "$PI_LAB_BACKUP_REMOTE" ls-tree -r --name-only secure-ba
   old="pi-sensitive-2020-01-01T00-00-00Z.tar.gz.gpg"
   touch "$dir/$old.part.000" "$dir/$old.sha256"
   (cd "$PI_LAB_BACKUP_REPO_DIR" && git add -A && git commit -qm old && git push -q -f origin secure-backups)
+  sleep 1 # copies are named to the second; a same-second put would overwrite the first
   offsite_put secrets "$SRC"
   run remote_files
   [[ "$output" != *"2020-01-01"* ]]

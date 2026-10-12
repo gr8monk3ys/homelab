@@ -67,7 +67,4 @@ if [[ -d "$HOME/.zeroclaw" ]]; then
   included+=(.zeroclaw)
 fi
 
-offsite_put secrets "$stage" "$(
-  IFS=+
-  echo "${included[*]}"
-)"
+offsite_put secrets "$stage" "$(printf '%s\n' "${included[@]}" | paste -sd+ -)"
