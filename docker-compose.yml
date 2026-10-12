@@ -402,7 +402,7 @@ services:
   sonarr:
     <<: *service
     container_name: sonarr
-    image: lscr.io/linuxserver/sonarr:4.0.19
+    image: lscr.io/linuxserver/sonarr:4.0.20
     ports:
       - "8989:8989"
     environment: *lsio-env
