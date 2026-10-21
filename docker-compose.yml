@@ -241,7 +241,7 @@ services:
   paperless-redis:
     <<: *service
     container_name: paperless-redis
-    image: redis:7.4.11-alpine
+    image: redis:8.10.2-alpine
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 30s
