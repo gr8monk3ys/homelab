@@ -324,7 +324,7 @@ services:
   syncthing:
     <<: *service
     container_name: syncthing
-    image: lscr.io/linuxserver/syncthing:2.1.5
+    image: lscr.io/linuxserver/syncthing:2.1.6
     ports:
       - "8384:8384"
       - "22000:22000/tcp"
