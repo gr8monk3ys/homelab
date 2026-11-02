@@ -519,7 +519,7 @@ services:
   grafana:
     <<: *service
     container_name: grafana
-    image: grafana/grafana:13.2.2
+    image: grafana/grafana:13.2.4
     ports:
       - "3003:3000"
     environment:
