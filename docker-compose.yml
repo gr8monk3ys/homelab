@@ -294,7 +294,7 @@ services:
   freshrss:
     <<: *service
     container_name: freshrss
-    image: freshrss/freshrss:1.30.0
+    image: freshrss/freshrss:1.30.2
     ports:
       - "7070:80"
     environment:
