@@ -569,7 +569,7 @@ services:
     <<: *service
     container_name: uptime-kuma
     # Held at 1.x: 2.x migrates the database one way (see README "Held-back upgrades").
-    image: louislam/uptime-kuma:2.5.5
+    image: louislam/uptime-kuma:2.5.6
     ports:
       - "3001:3001"
     volumes:
