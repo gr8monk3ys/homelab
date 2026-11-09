@@ -167,7 +167,7 @@ services:
   vaultwarden:
     <<: *service
     container_name: vaultwarden
-    image: vaultwarden/server:1.37.3
+    image: vaultwarden/server:1.37.4
     ports:
       - "8080:80" # websockets included: Vaultwarden 1.29+ serves them on this port
     environment:
