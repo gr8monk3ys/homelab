@@ -597,7 +597,7 @@ services:
   speedtest-tracker:
     <<: *service
     container_name: speedtest-tracker
-    image: lscr.io/linuxserver/speedtest-tracker:1.15.0
+    image: lscr.io/linuxserver/speedtest-tracker:1.15.1
     ports:
       - "8765:80"
     environment:
