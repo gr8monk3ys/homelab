@@ -34,6 +34,9 @@ for n, s in json.load(open(sys.argv[1]))["services"].items():
     if not s.get("mem_limit"): bad.append(n + ": no mem_limit")
     img = s.get("image", "")
     if img and (":" not in img or img.endswith(":latest")): bad.append(n + ": unpinned " + img)
+    host = img.split("/")[0] if "/" in img and "." in img.split("/")[0] else "docker.io"
+    if img and host not in ("docker.io", "ghcr.io", "lscr.io"):
+        bad.append(n + ": " + host + " is unreachable for Dependabot, pull the same image from Docker Hub or ghcr.io")
 print(bad); sys.exit(1 if bad else 0)' "$COMPOSE_JSON"
   echo "$output"
   [ "$status" -eq 0 ]
