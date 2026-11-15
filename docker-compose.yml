@@ -440,7 +440,7 @@ services:
   lidarr:
     <<: *service
     container_name: lidarr
-    image: lscr.io/linuxserver/lidarr:3.1.0
+    image: lscr.io/linuxserver/lidarr:3.1.6
     ports:
       - "8686:8686"
     environment: *lsio-env
