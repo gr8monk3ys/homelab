@@ -13,6 +13,10 @@ stack* is `docker-compose.yml`; the *Mastodon stack* adds
 **Service**: one entry in a Stack (one container).
 _Avoid_: app (fine in prose, not in code), component.
 
+**Profile**: an optional part of the main stack that Site config switches on
+or off: `media`, `docs`. Both are on unless `COMPOSE_PROFILES` says otherwise.
+_Avoid_: group (reserved for Job group), tier.
+
 **Site config**: the facts that differ per installation (LAN IP, domain,
 timezone, uid/gid, secrets), all kept in `.env`.
 _Avoid_: settings, variables (too vague).

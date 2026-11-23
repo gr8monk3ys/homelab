@@ -180,6 +180,7 @@ services:
   nextcloud-db:
     <<: *service
     container_name: nextcloud-db
+    profiles: [docs]
     image: postgres:15.19-alpine
     environment:
       POSTGRES_DB: nextcloud
@@ -197,6 +198,7 @@ services:
   nextcloud:
     <<: *service
     container_name: nextcloud
+    profiles: [docs]
     image: nextcloud:35.0.0
     ports:
       - "8081:80"
@@ -224,6 +226,7 @@ services:
   paperless-db:
     <<: *service
     container_name: paperless-db
+    profiles: [docs]
     image: postgres:15.19-alpine
     environment:
       POSTGRES_DB: paperless
@@ -241,6 +244,7 @@ services:
   paperless-redis:
     <<: *service
     container_name: paperless-redis
+    profiles: [docs]
     image: redis:8.10.2-alpine
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -254,6 +258,7 @@ services:
   paperless:
     <<: *service-setuid
     container_name: paperless
+    profiles: [docs]
     image: ghcr.io/paperless-ngx/paperless-ngx:3.3.4
     ports:
       - "8000:8000"
@@ -341,6 +346,7 @@ services:
   jellyfin:
     <<: *service
     container_name: jellyfin
+    profiles: [media]
     image: lscr.io/linuxserver/jellyfin:10.11.11
     ports:
       - "8096:8096"
@@ -363,6 +369,7 @@ services:
   qbittorrent:
     <<: *service
     container_name: qbittorrent
+    profiles: [media]
     image: lscr.io/linuxserver/qbittorrent:5.2.4
     ports:
       - "8090:8080"
@@ -385,6 +392,7 @@ services:
   prowlarr:
     <<: *service
     container_name: prowlarr
+    profiles: [media]
     image: lscr.io/linuxserver/prowlarr:2.7.0
     ports:
       - "9696:9696"
@@ -402,6 +410,7 @@ services:
   sonarr:
     <<: *service
     container_name: sonarr
+    profiles: [media]
     image: lscr.io/linuxserver/sonarr:4.0.20
     ports:
       - "8989:8989"
@@ -421,6 +430,7 @@ services:
   radarr:
     <<: *service
     container_name: radarr
+    profiles: [media]
     image: lscr.io/linuxserver/radarr:6.3.0
     ports:
       - "7878:7878"
@@ -440,6 +450,7 @@ services:
   lidarr:
     <<: *service
     container_name: lidarr
+    profiles: [media]
     image: lscr.io/linuxserver/lidarr:3.1.6
     ports:
       - "8686:8686"
@@ -460,6 +471,7 @@ services:
   calibre-web:
     <<: *service
     container_name: calibre-web
+    profiles: [media]
     image: lscr.io/linuxserver/calibre-web:0.6.27
     ports:
       - "8083:8083"

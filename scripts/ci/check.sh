@@ -26,6 +26,7 @@ am_image="$(awk '$1 == "image:" && $2 ~ /^prom\/alertmanager:/ {print $2; exit}'
 step compose
 if have docker; then
   run compose-main docker compose --env-file .env.example -f docker-compose.yml config -q
+  run compose-slim env COMPOSE_PROFILES= docker compose --env-file .env.example -f docker-compose.yml config -q
   run compose-mastodon docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.mastodon.yml config -q
 else echo "skip: docker not installed"; fi
 

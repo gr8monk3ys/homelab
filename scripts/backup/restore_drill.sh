@@ -10,7 +10,7 @@
 #   mastodon  SHA256SUMS verify; pg_restore (in mastodon-db) can read the DB dump;
 #             media archive lists
 #   appdata   SHA256SUMS verify; pg_restore (in the *-db containers) can read both
-#             DB dumps; every sqlite copy passes integrity_check
+#             DB dumps (docs profile on); every sqlite copy passes integrity_check
 # Success is silent unless PI_LAB_RESTORE_DRILL_NOTIFY_SUCCESS=true; failure exits
 # non-zero, which the Job runner turns into an Alert.
 set -euo pipefail
@@ -76,11 +76,18 @@ case "$set_name" in
     details+=("media_archive_bytes=$(stat -c %s "$payload/public-system.tar.gz")")
     ;;
   appdata)
-    require_files nextcloud.dump paperless.dump SHA256SUMS
+    require_files SHA256SUMS
     verify_checksums
-    for db in nextcloud paperless; do
-      pg_dump_readable "$db-db" "$payload/$db.dump" || die "pg_restore cannot read $db.dump"
-    done
+    # The database dumps belong to the docs profile. With it off, a copy holds
+    # none (or old ones this host has no database image to read with).
+    if profile_enabled docs; then
+      require_files nextcloud.dump paperless.dump
+      for db in nextcloud paperless; do
+        pg_dump_readable "$db-db" "$payload/$db.dump" || die "pg_restore cannot read $db.dump"
+      done
+    else
+      details+=("db_dumps=not checked (docs profile off)")
+    fi
     for db in "$payload"/*.sqlite3 "$payload"/*.sqlite "$payload"/*.db; do
       [[ -f "$db" ]] || continue
       result="$(python3 -c 'import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute("PRAGMA integrity_check").fetchone()[0])' "$db")"

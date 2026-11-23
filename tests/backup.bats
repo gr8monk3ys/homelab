@@ -74,6 +74,21 @@ script() { bash "$REPO_DIR/scripts/$1" "${@:2}"; }
   (cd "$HOME/.local/state/appdata-backups/LATEST/" && sha256sum --quiet -c SHA256SUMS)
 }
 
+@test "appdata: with the docs profile off, backup and drill skip the database dumps" {
+  echo "COMPOSE_PROFILES=media" >>"$ENV_FILE"
+  run script backup/appdata_backup.sh
+  [ "$status" -eq 0 ]
+  latest="$HOME/.local/state/appdata-backups/LATEST"
+  [ ! -e "$latest/nextcloud.dump" ]
+  refute grep -q "pg_dump" "$STUB_LOG"
+  grep -q "docs profile off" "$latest/manifest.txt"
+
+  script backup/offsite_push.sh appdata
+  run script backup/restore_drill.sh appdata
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"db_dumps=not checked (docs profile off)"* ]]
+}
+
 @test "appdata: an unreadable dump fails the backup and leaves LATEST alone" {
   export STUB_DOCKER_RUN_STATUS=1
   run script backup/appdata_backup.sh

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Local app-data backup for state not covered by the Mastodon or secrets sets,
 # as a Local backup of the "appdata" set:
-#   - Nextcloud and Paperless Postgres (pg_dump custom format, validated)
+#   - Nextcloud and Paperless Postgres (pg_dump custom format, validated), when
+#     the docs profile is on
 #   - Vaultwarden: online sqlite copy + data dir (attachments, sends, keys)
 #   - small hand-built config that lives in sqlite: NPM proxy hosts,
 #     Grafana dashboards, Uptime Kuma monitors
@@ -26,8 +27,14 @@ dump_db() { # <container> <db/user> <file>
   pg_dump_readable "$1" "$out/$3" || die "pg_restore cannot read $3"
 }
 
-dump_db nextcloud-db nextcloud nextcloud.dump
-dump_db paperless-db paperless paperless.dump
+skipped=()
+unreadable=()
+if profile_enabled docs; then
+  dump_db nextcloud-db nextcloud nextcloud.dump
+  dump_db paperless-db paperless paperless.dump
+else
+  skipped+=("nextcloud.dump paperless.dump (docs profile off)")
+fi
 
 # Online (consistent while the app runs) copy of a live sqlite database.
 sqlite_copy() { # <repo-relative db> <file name in the backup>
@@ -59,8 +66,6 @@ PY
   fi
 }
 
-skipped=()
-unreadable=()
 sqlite_copy vaultwarden/db.sqlite3 vaultwarden-db.sqlite3
 if [[ -d "$REPO_DIR/vaultwarden" ]]; then
   tar -C "$REPO_DIR/vaultwarden" --exclude='./db.sqlite3*' --exclude='./icon_cache' --exclude='./tmp' \

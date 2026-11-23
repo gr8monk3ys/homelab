@@ -126,6 +126,7 @@ pilab_init update
 bash scripts/install_automation.sh
 stack_compose pull -q
 stack_compose up -d
+stop_disabled_profiles
 # Services dropped from the stack. A Deploy never deletes their containers
 # (something outside the stack may still use one): it names them instead.
 RETIRED_SERVICES=(unbound tor privoxy watchtower scrutiny authelia)

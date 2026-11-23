@@ -3,7 +3,8 @@
 # `exec|run ... pg_restore` swallows stdin and exits STUB_DOCKER_RUN_STATUS,
 # `ps` prints STUB_DOCKER_PS, `inspect -f {{.State.Running}}` prints
 # STUB_DOCKER_RUNNING (true), `inspect --format` prints STUB_DOCKER_INSPECT,
-# `compose ... config --format json` prints
+# `compose ... config --services` prints pihole plus jellyfin/nextcloud when
+# COMPOSE_PROFILES has media/docs, `compose ... config --format json` prints
 # STUB_DOCKER_CONFIG_JSON, `compose ... exec` prints STUB_DOCKER_EXEC_OUTPUT
 # or a fake media tarball.
 printf 'docker %s\n' "$*" >>"$STUB_LOG"
@@ -15,6 +16,11 @@ case " $* " in
   " ps "*) printf '%s\n' "${STUB_DOCKER_PS:-}" ;;
   " inspect -f {{.State.Running}} "*) echo "${STUB_DOCKER_RUNNING:-true}" ;;
   " inspect --format "*) printf '%s\n' "${STUB_DOCKER_INSPECT:-}" ;;
+  *" config --services "*)
+    echo pihole
+    [[ ",${COMPOSE_PROFILES:-}," != *,media,* ]] || echo jellyfin
+    [[ ",${COMPOSE_PROFILES:-}," != *,docs,* ]] || echo nextcloud
+    ;;
   *" config --format json "*) printf '%s\n' "${STUB_DOCKER_CONFIG_JSON:-"{}"}" ;;
   *" exec "*) printf '%s\n' "${STUB_DOCKER_EXEC_OUTPUT:-}" ;;
 esac

@@ -35,6 +35,10 @@
 #   stack_compose <args>...                docker compose over the main stack, plus the
 #                                          Mastodon stack when mastodon_enabled
 #   compose_mastodon <args>...             docker compose over the main + Mastodon stacks
+#   profile_enabled <name>                 true when the compose profile (media, docs) is on:
+#                                          COMPOSE_PROFILES lists it, or is unset (all on)
+#   stop_disabled_profiles                 stop running Services whose profile is off; their
+#                                          containers and data stay
 #   mastodon_rails [exec-args]... < ruby   rails runner in mastodon-web; prints KEY=VAL lines
 #   kv_get <key> <text>                    value of the last KEY=... line in <text>
 #   env_get <key>                          value of <key> in $ENV_FILE as the parser reads
@@ -60,6 +64,8 @@
 #                                 overrides it per script
 #   PILAB_NOTIFY_TIMEOUT          seconds notify waits for ntfy (default 15)
 #   PILAB_LOCK_TIMEOUT            seconds with_lock waits for a lock (default 3600)
+#   COMPOSE_PROFILES              optional parts of the main stack to run (default media,docs;
+#                                 empty runs neither)
 
 if [[ -n "${_PILAB_COMMON_LOADED:-}" ]]; then
   return 0
@@ -72,6 +78,8 @@ ENV_FILE="${ENV_FILE:-$REPO_DIR/.env}"
 PILAB_STATE_DIR="${PILAB_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/pi-lab}"
 PILAB_TAG="${PILAB_TAG:-pi-lab}"
 PILAB_DEFAULT_ALERT_URL="http://127.0.0.1:2586/pi-lab-alerts"
+# The optional parts of the main stack (compose profiles), all on by default.
+PILAB_DEFAULT_PROFILES="media,docs"
 
 pilab_init() {
   PILAB_TAG="${1:-$PILAB_TAG}"
@@ -242,14 +250,40 @@ mastodon_enabled() {
   ! is_placeholder "$domain" && [[ "$domain" != example.com && "$domain" != *.example.com ]]
 }
 
+# Unset means "everything, as this Pi has always run"; set but empty means none.
+_pilab_profiles() { printf '%s' "${COMPOSE_PROFILES-$PILAB_DEFAULT_PROFILES}"; }
+
+profile_enabled() { [[ ",$(_pilab_profiles)," == *",$1,"* ]]; }
+
 stack_compose() {
   local -a files=(-f "$REPO_DIR/docker-compose.yml")
   mastodon_enabled && files+=(-f "$REPO_DIR/docker-compose.mastodon.yml")
-  docker compose "${files[@]}" "$@"
+  COMPOSE_PROFILES="$(_pilab_profiles)" docker compose "${files[@]}" "$@"
 }
 
 compose_mastodon() {
-  docker compose -f "$REPO_DIR/docker-compose.yml" -f "$REPO_DIR/docker-compose.mastodon.yml" "$@"
+  COMPOSE_PROFILES="$(_pilab_profiles)" docker compose \
+    -f "$REPO_DIR/docker-compose.yml" -f "$REPO_DIR/docker-compose.mastodon.yml" "$@"
+}
+
+stop_disabled_profiles() {
+  local profile name base running
+  local -a services to_stop
+  base="$(COMPOSE_PROFILES="" stack_compose config --services 2>/dev/null)" || return 0
+  running="$(docker ps --format '{{.Names}}' 2>/dev/null || true)"
+  for profile in ${PILAB_DEFAULT_PROFILES//,/ }; do
+    profile_enabled "$profile" && continue
+    mapfile -t services < <(COMPOSE_PROFILES="$profile" stack_compose config --services 2>/dev/null |
+      grep -vxF -f <(printf '%s\n' "$base") || true)
+    to_stop=()
+    for name in "${services[@]}"; do
+      grep -qxF "$name" <<<"$running" && to_stop+=("$name")
+    done
+    ((${#to_stop[@]} > 0)) || continue
+    log "profile '$profile' is off: stopping ${to_stop[*]} (containers and data are kept)"
+    COMPOSE_PROFILES="$profile" stack_compose stop "${to_stop[@]}"
+  done
+  return 0
 }
 
 mastodon_rails() {

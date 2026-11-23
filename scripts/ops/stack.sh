@@ -13,4 +13,7 @@ if [[ "${1:-}" == --with-mastodon ]]; then
   compose_mastodon "$@"
 else
   stack_compose "$@"
+  # `up` starts only the enabled profiles; a profile switched off keeps running
+  # until its Services are stopped.
+  [[ "${1:-}" != up ]] || stop_disabled_profiles
 fi

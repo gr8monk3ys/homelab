@@ -93,6 +93,17 @@ version than the one that last touched its data.
 | Mastodon Postgres | 14 (existing installs) | 17 | Postgres 14 support ends 2026-11. Run `make mastodon-postgres-upgrade` on the Pi: it dumps, restores into 17, checks row counts and rolls back on failure. New installs start on 17. |
 | Postgres 15, Redis 7.4 | | 18, 8.x | Same: dump and restore for Postgres; Redis 8 changes the licence and modules. |
 
+**Profiles (a slimmer Pi):** two parts of the main stack are optional compose
+profiles, both on by default: `media` (the Media row) and `docs` (Nextcloud and
+Paperless with their databases). Together they hold about 6.5 GB of the stack's
+memory limits. To run them somewhere else, set `COMPOSE_PROFILES` in `.env` to
+the ones this Pi keeps (`COMPOSE_PROFILES=docs`, or empty for neither) and run
+`make up`: the Services of a profile that is off are stopped, and their
+containers and data stay on disk. With `docs` off, the `appdata` backup and its
+restore drill leave the Nextcloud and Paperless dumps out. Homepage still lists
+the stopped apps. Use `make up`/`make status` rather than bare `docker compose`,
+which treats a missing `COMPOSE_PROFILES` line as "no profiles".
+
 **Media storage:** Jellyfin, Calibre-Web, qBittorrent and the \*arr apps
 read and write under `MEDIA_ROOT` (default `./media`, on the SD card).
 Torrenting wears SD cards out, so point it at a USB disk once you have one:

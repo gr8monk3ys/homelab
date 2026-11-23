@@ -18,6 +18,43 @@ setup() {
   [ -d "$PILAB_STATE_DIR" ]
 }
 
+@test "profiles: all on when COMPOSE_PROFILES is absent, only the listed ones otherwise" {
+  pilab_init test
+  profile_enabled media
+  profile_enabled docs
+
+  echo "COMPOSE_PROFILES=docs" >"$ENV_FILE"
+  pilab_init test
+  profile_enabled docs
+  refute profile_enabled media
+
+  # A value already in the environment wins over .env, so start from unset.
+  unset COMPOSE_PROFILES
+  echo "COMPOSE_PROFILES=" >"$ENV_FILE"
+  pilab_init test
+  refute profile_enabled docs
+  refute profile_enabled media
+}
+
+@test "stop_disabled_profiles stops only running services of a profile that is off" {
+  echo "COMPOSE_PROFILES=docs" >"$ENV_FILE"
+  pilab_init test
+  export STUB_DOCKER_PS=$'pihole\njellyfin\nnextcloud'
+  run stop_disabled_profiles
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"profile 'media' is off: stopping jellyfin"* ]]
+  grep -q " stop jellyfin$" "$STUB_LOG"
+  refute grep -qE " stop .*(nextcloud|pihole)" "$STUB_LOG"
+}
+
+@test "stop_disabled_profiles does nothing when every profile is on" {
+  pilab_init test
+  export STUB_DOCKER_PS=$'pihole\njellyfin\nnextcloud'
+  run stop_disabled_profiles
+  [ "$status" -eq 0 ]
+  refute grep -q " stop " "$STUB_LOG"
+}
+
 @test "pilab_init tolerates a missing .env" {
   pilab_init test
   [ "$PILAB_TAG" = test ]
