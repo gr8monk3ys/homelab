@@ -15,7 +15,8 @@ import sys
 import yaml
 
 services_yaml, compose_json = sys.argv[1], sys.argv[2]
-compose = json.load(open(compose_json))["services"]
+with open(compose_json) as f:
+    compose = json.load(f)["services"]
 published = {}
 for svc in compose.values():
     name = svc.get("container_name")
@@ -25,7 +26,9 @@ for svc in compose.values():
     published[name].add("")  # no explicit port = 80 on the host, checked below
 
 errors = []
-for group in yaml.safe_load(open(services_yaml)):
+with open(services_yaml) as f:
+    groups = yaml.safe_load(f)
+for group in groups:
     for entries in group.values():
         for entry in entries:
             for title, cfg in entry.items():

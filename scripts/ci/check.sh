@@ -2,6 +2,7 @@
 # The repo's validation suite: what `make check` and the validate workflow run.
 #   compose  both stacks render with .env.example
 #   shell    shellcheck over every script
+#   python   ruff lint + format check
 #   prom     promtool config + rule unit tests, amtool config (via their images)
 #   systemd  systemd-analyze verify on the rendered units
 #   bats     tests/*.bats
@@ -33,6 +34,12 @@ if have shellcheck; then
   mapfile -t scripts < <(git ls-files '*.sh' ':!:.claude/**' | sort -u)
   run shellcheck shellcheck -x "${scripts[@]}"
 else echo "skip: shellcheck not installed"; fi
+
+step python
+if have ruff; then
+  run ruff-lint ruff check .
+  run ruff-format ruff format --check .
+else echo "skip: ruff not installed"; fi
 
 step prometheus
 if have docker && docker info >/dev/null 2>&1; then
