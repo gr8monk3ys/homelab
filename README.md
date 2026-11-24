@@ -154,7 +154,7 @@ scripts/lib/                  Ops library (common.sh), Local backup (local_backu
 scripts/{backup,monitor,apps,ops,host}/   jobs and tools     scripts/systemd/  job table, timers, templates
 prometheus/                   rules, rule tests, Alertmanager    homepage/  dashboard
 tests/                        bats + config consistency tests    docs/      playbooks, ADRs
-CONTEXT.md                    domain glossary     .claude/skills/  vendored agent skills
+GLOSSARY.md                    domain glossary     .claude/skills/  vendored agent skills
 ```
 
 ## Docs

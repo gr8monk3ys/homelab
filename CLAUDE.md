@@ -2,7 +2,7 @@
 
 Docker Compose homelab on one Raspberry Pi 5. Operator interface: `make help`.
 Validate every change with `make check` (compose, shellcheck, promtool, systemd, bats);
-CI runs the same script. Glossary: `CONTEXT.md`. Decisions: `docs/adr/`.
+CI runs the same script. Glossary: `GLOSSARY.md`. Decisions: `docs/adr/`.
 
 ## Agent skills
 
@@ -16,4 +16,4 @@ The five canonical roles, label string equal to role name. See `docs/agents/tria
 
 ### Domain docs
 
-Single-context: `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
