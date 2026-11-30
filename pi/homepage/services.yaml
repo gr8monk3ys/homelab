@@ -1,0 +1,182 @@
+# Homepage service catalogue. Hosts, domains and API keys are {{HOMEPAGE_VAR_*}}
+# placeholders filled from .env via docker-compose.yml, so nothing secret or
+# site-specific is committed here. `container:` shows live Docker status.
+# Keep in step with docker-compose.yml (tests/homepage.bats checks the ports).
+
+- Network:
+    - Pi-hole:
+        icon: /icons/pi-hole.png
+        href: http://{{HOMEPAGE_VAR_LAN_IP}}:8053/admin
+        description: DNS and ad blocking
+        server: my-docker
+        container: pihole
+        widget:
+          type: pihole
+          url: http://pihole
+          version: 6
+          key: "{{HOMEPAGE_VAR_PIHOLE_KEY}}"
+    - Nginx Proxy Manager:
+        icon: /icons/nginx-proxy-manager.png
+        href: http://{{HOMEPAGE_VAR_LAN_IP}}:81
+        description: Reverse proxy and TLS
+        server: my-docker
+        container: npm
+    - WireGuard:
+        icon: /icons/wireguard.png
+        description: VPN into the LAN (UDP 51820)
+        server: my-docker
+        container: wireguard
+
+- Security:
+    - Vaultwarden:
+        icon: /icons/vaultwarden.png
+        href: https://vault.{{HOMEPAGE_VAR_DOMAIN}}
+        description: Passwords
+        server: my-docker
+        container: vaultwarden
+    - CrowdSec:
+        icon: /icons/crowdsec.png
+        description: Intrusion detection
+        server: my-docker
+        container: crowdsec
+
+- Productivity:
+    - Nextcloud:
+        icon: /icons/nextcloud.png
+        href: https://cloud.{{HOMEPAGE_VAR_DOMAIN}}
+        description: Files and sync
+        server: my-docker
+        container: nextcloud
+    - Paperless:
+        icon: /icons/paperless-ngx.png
+        href: https://paper.{{HOMEPAGE_VAR_DOMAIN}}
+        description: Documents
+        server: my-docker
+        container: paperless
+    - Actual Budget:
+        icon: /icons/actual-budget.png
+        href: http://{{HOMEPAGE_VAR_LAN_IP}}:5006
+        description: Budgeting
+        server: my-docker
+        container: actual-budget
+    - FreshRSS:
+        icon: /icons/freshrss.png
+        href: http://{{HOMEPAGE_VAR_LAN_IP}}:7070
+        description: RSS reader
+        server: my-docker
+        container: freshrss
+    - n8n:
+        icon: /icons/n8n.png
+        href: https://n8n.{{HOMEPAGE_VAR_DOMAIN}}
+        description: Workflow automation
+        server: my-docker
+        container: n8n
+    - Syncthing:
+        icon: /icons/syncthing.png
+        href: http://{{HOMEPAGE_VAR_LAN_IP}}:8384
+        description: Device file sync
+        server: my-docker
+        container: syncthing
+
+- Media:
+    - Jellyfin:
+        icon: /icons/jellyfin.png
+        href: https://jellyfin.{{HOMEPAGE_VAR_DOMAIN}}
+        description: Streaming
+        server: my-docker
+        container: jellyfin
+        widget:
+          type: jellyfin
+          url: http://jellyfin:8096
+          key: "{{HOMEPAGE_VAR_JELLYFIN_KEY}}"
+          enableBlocks: true
+          enableNowPlaying: true
+    - Sonarr:
+        icon: /icons/sonarr.png
+        href: http://{{HOMEPAGE_VAR_LAN_IP}}:8989
+        description: TV
+        server: my-docker
+        container: sonarr
+        widget:
+          type: sonarr
+          url: http://sonarr:8989
+          key: "{{HOMEPAGE_VAR_SONARR_KEY}}"
+    - Radarr:
+        icon: /icons/radarr.png
+        href: http://{{HOMEPAGE_VAR_LAN_IP}}:7878
+        description: Movies
+        server: my-docker
+        container: radarr
+        widget:
+          type: radarr
+          url: http://radarr:7878
+          key: "{{HOMEPAGE_VAR_RADARR_KEY}}"
+    - Lidarr:
+        icon: /icons/lidarr.png
+        href: http://{{HOMEPAGE_VAR_LAN_IP}}:8686
+        description: Music
+        server: my-docker
+        container: lidarr
+        widget:
+          type: lidarr
+          url: http://lidarr:8686
+          key: "{{HOMEPAGE_VAR_LIDARR_KEY}}"
+    - Prowlarr:
+        icon: /icons/prowlarr.png
+        href: http://{{HOMEPAGE_VAR_LAN_IP}}:9696
+        description: Indexers
+        server: my-docker
+        container: prowlarr
+        widget:
+          type: prowlarr
+          url: http://prowlarr:9696
+          key: "{{HOMEPAGE_VAR_PROWLARR_KEY}}"
+    - qBittorrent:
+        icon: /icons/qbittorrent.png
+        href: http://{{HOMEPAGE_VAR_LAN_IP}}:8090
+        description: Downloads
+        server: my-docker
+        container: qbittorrent
+        widget:
+          type: qbittorrent
+          url: http://qbittorrent:8080
+          username: "{{HOMEPAGE_VAR_QBITTORRENT_USER}}"
+          password: "{{HOMEPAGE_VAR_QBITTORRENT_PASS}}"
+    - Calibre-Web:
+        icon: /icons/calibre-web.png
+        href: http://{{HOMEPAGE_VAR_LAN_IP}}:8083
+        description: eBooks
+        server: my-docker
+        container: calibre-web
+
+- Monitoring:
+    - Grafana:
+        icon: /icons/grafana.png
+        href: https://grafana.{{HOMEPAGE_VAR_DOMAIN}}
+        description: Dashboards
+        server: my-docker
+        container: grafana
+    - Prometheus:
+        icon: /icons/prometheus.png
+        href: http://{{HOMEPAGE_VAR_LAN_IP}}:9090/alerts
+        description: Metrics and alert rules
+        server: my-docker
+        container: prometheus
+    - Uptime Kuma:
+        icon: /icons/uptime-kuma.png
+        href: http://{{HOMEPAGE_VAR_LAN_IP}}:3001
+        description: Uptime checks
+        server: my-docker
+        container: uptime-kuma
+    - ntfy:
+        icon: /icons/ntfy.png
+        href: http://{{HOMEPAGE_VAR_LAN_IP}}:2586/pi-lab-alerts
+        description: Alerts feed
+        server: my-docker
+        container: ntfy
+    - Speedtest Tracker:
+        icon: /icons/speedtest-tracker.png
+        href: http://{{HOMEPAGE_VAR_LAN_IP}}:8765
+        description: ISP speed history
+        server: my-docker
+        container: speedtest-tracker

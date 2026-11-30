@@ -1,0 +1,38 @@
+/* pi-lab additions on top of Homepage's zinc theme. Only accessibility and
+   small-screen fixes live here; colours come from the theme's tokens. */
+:root {
+  --pilab-focus: rgb(244 244 245); /* zinc-100: >12:1 on the zinc-800 page */
+}
+
+/* Homepage's default focus outline is near-black on a dark page (invisible). */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--pilab-focus) !important;
+  outline-offset: 2px;
+  border-radius: 0.375rem;
+}
+
+/* Container status badges ("RUNNING", "NOT FOUND") are 8px by default. */
+.docker-status {
+  font-size: 0.625rem !important;
+}
+
+/* Resource bars animate for a full second on every poll; keep the value change,
+   drop the slide, for people who ask for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .resource-usage > div,
+  .service-card,
+  .service-stats {
+    transition: none !important;
+  }
+}
+
+/* Phones: header widgets in a tidy two-column grid instead of ragged wrapping. */
+@media (max-width: 640px) {
+  #information-widgets > div {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem 1rem;
+  }
+}

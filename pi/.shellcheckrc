@@ -1,0 +1,4 @@
+external-sources=true
+source-path=SCRIPTDIR
+# Library functions take optional arguments (e.g. mastodon_rails [exec-args]).
+disable=SC2119

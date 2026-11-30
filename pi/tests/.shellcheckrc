@@ -1,0 +1,6 @@
+# Same as the repo root (shellcheck reads only the nearest .shellcheckrc) plus
+# bats idioms: each @test runs in its own subshell by design (SC2030/SC2031),
+# and stub scripts are written from single-quoted templates (SC2016).
+external-sources=true
+source-path=SCRIPTDIR
+disable=SC2119,SC2030,SC2031,SC2016

@@ -1,0 +1,15 @@
+name: org-codeql
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 11 23 * *"  # monthly (minute-safe policy)
+
+permissions:
+  actions: read
+  contents: read
+  security-events: write
+
+jobs:
+  codeql:
+    uses: gr8monk3ys/org-workflows/.github/workflows/reusable-codeql.yml@a68b865e4de6ad00d010891ff2cd506dbde947ea

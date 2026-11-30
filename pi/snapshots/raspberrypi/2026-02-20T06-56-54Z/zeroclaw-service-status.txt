@@ -1,0 +1,39 @@
+enabled
+active
+● zeroclaw.service - ZeroClaw daemon
+     Loaded: loaded (/home/gr8monk3ys/.config/systemd/user/zeroclaw.service; enabled; preset: enabled)
+     Active: active (running) since Thu 2026-02-19 22:34:58 PST; 21min ago
+ Invocation: cef1a6a8715c4b93a52526fa63593301
+   Main PID: 718329 (zeroclaw)
+      Tasks: 6 (limit: 9570)
+        CPU: 246ms
+     CGroup: /user.slice/user-1000.slice/user@1000.service/app.slice/zeroclaw.service
+             └─718329 /home/gr8monk3ys/.cargo/bin/zeroclaw daemon
+
+Feb 19 22:34:58 raspberrypi systemd[1128]: Started zeroclaw.service - ZeroClaw daemon.
+Feb 19 22:34:58 raspberrypi zeroclaw[718329]: 2026-02-20T06:34:58.785418Z  INFO zeroclaw::config::schema: Config loaded path=/home/gr8monk3ys/.zeroclaw/config.toml workspace=/home/gr8monk3ys/.zeroclaw/workspace source="default" initialized=false
+Feb 19 22:34:58 raspberrypi zeroclaw[718329]: 2026-02-20T06:34:58.785456Z  INFO zeroclaw: 🧠 Starting ZeroClaw Daemon on 127.0.0.1:3011
+Feb 19 22:34:58 raspberrypi zeroclaw[718329]: 🧠 ZeroClaw daemon started
+Feb 19 22:34:58 raspberrypi zeroclaw[718329]:    Gateway:  http://127.0.0.1:3011
+Feb 19 22:34:58 raspberrypi zeroclaw[718329]:    Components: gateway, channels, heartbeat, scheduler
+Feb 19 22:34:58 raspberrypi zeroclaw[718329]:    Ctrl+C to stop
+Feb 19 22:34:58 raspberrypi zeroclaw[718329]: 2026-02-20T06:34:58.785584Z  INFO zeroclaw::providers::reliable: Warming up provider connection pool provider="openrouter"
+Feb 19 22:34:58 raspberrypi zeroclaw[718329]: 🦀 ZeroClaw Gateway listening on http://127.0.0.1:3011
+Feb 19 22:34:58 raspberrypi zeroclaw[718329]:   POST /pair      — pair a new client (X-Pairing-Code header)
+Feb 19 22:34:58 raspberrypi zeroclaw[718329]:   POST /webhook   — {"message": "your prompt"}
+Feb 19 22:34:58 raspberrypi zeroclaw[718329]:   GET  /health    — health check
+Feb 19 22:34:58 raspberrypi zeroclaw[718329]:   GET  /metrics   — Prometheus metrics
+Feb 19 22:34:58 raspberrypi zeroclaw[718329]:   🔐 PAIRING REQUIRED — use this one-time code:
+Feb 19 22:34:58 raspberrypi zeroclaw[718329]:      ┌──────────────┐
+Feb 19 22:34:58 raspberrypi zeroclaw[718329]:      │  592264  │
+Feb 19 22:34:58 raspberrypi zeroclaw[718329]:      └──────────────┘
+Feb 19 22:34:58 raspberrypi zeroclaw[718329]:      Send: POST /pair with header X-Pairing-Code: 592264
+Feb 19 22:34:58 raspberrypi zeroclaw[718329]:   Press Ctrl+C to stop.
+Feb 19 22:34:59 raspberrypi zeroclaw[718329]:   🧩 Skills:   SKILL_TEMPLATE, CONTRIBUTING
+Feb 19 22:34:59 raspberrypi zeroclaw[718329]: 🦀 ZeroClaw Channel Server
+Feb 19 22:34:59 raspberrypi zeroclaw[718329]:   🤖 Model:    openrouter/auto
+Feb 19 22:34:59 raspberrypi zeroclaw[718329]:   🧠 Memory:   sqlite (auto-save: on)
+Feb 19 22:34:59 raspberrypi zeroclaw[718329]:   📡 Channels: telegram
+Feb 19 22:34:59 raspberrypi zeroclaw[718329]:   Listening for messages... (Ctrl+C to stop)
+Feb 19 22:34:59 raspberrypi zeroclaw[718329]:   🚦 In-flight message limit: 8
+Feb 19 22:34:59 raspberrypi zeroclaw[718329]: 2026-02-20T06:34:59.022090Z  INFO zeroclaw::channels::telegram: Telegram channel listening for messages...

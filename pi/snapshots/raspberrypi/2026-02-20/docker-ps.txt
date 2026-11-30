@@ -1,0 +1,35 @@
+NAMES               IMAGE                                          STATUS                  PORTS
+homepage            ghcr.io/gethomepage/homepage:latest            Up 23 hours (healthy)   0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+npm                 jc21/nginx-proxy-manager:latest                Up 23 hours             0.0.0.0:80-81->80-81/tcp, [::]:80-81->80-81/tcp, 0.0.0.0:443->443/tcp, [::]:443->443/tcp
+prometheus          prom/prometheus:latest                         Up 26 hours             0.0.0.0:9090->9090/tcp, [::]:9090->9090/tcp
+ntfy                binwiederhier/ntfy:latest                      Up 26 hours             0.0.0.0:2586->80/tcp, [::]:2586->80/tcp
+watchtower          containrrr/watchtower:latest                   Up 26 hours (healthy)   8080/tcp
+speedtest-tracker   lscr.io/linuxserver/speedtest-tracker:latest   Up 26 hours             443/tcp, 0.0.0.0:8765->80/tcp, [::]:8765->80/tcp
+jellyfin            lscr.io/linuxserver/jellyfin:latest            Up 25 hours             0.0.0.0:8096->8096/tcp, [::]:8096->8096/tcp, 8920/tcp
+scrutiny            ghcr.io/analogj/scrutiny:master-omnibus        Up 26 hours             0.0.0.0:8082->8080/tcp, [::]:8082->8080/tcp
+pihole              pihole/pihole:latest                           Up 26 hours (healthy)   67/udp, 80/tcp, 0.0.0.0:53->53/tcp, 0.0.0.0:53->53/udp, [::]:53->53/tcp, [::]:53->53/udp, 123/udp, 443/tcp
+paperless           ghcr.io/paperless-ngx/paperless-ngx:latest     Up 26 hours (healthy)   0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+paperless-db        postgres:15-alpine                             Up 26 hours             5432/tcp
+paperless-redis     redis:7-alpine                                 Up 26 hours             6379/tcp
+n8n                 docker.n8n.io/n8nio/n8n:latest                 Up 24 hours             0.0.0.0:5678->5678/tcp, [::]:5678->5678/tcp
+radarr              lscr.io/linuxserver/radarr:latest              Up 25 hours             0.0.0.0:7878->7878/tcp, [::]:7878->7878/tcp
+syncthing           lscr.io/linuxserver/syncthing:latest           Up 26 hours             0.0.0.0:8384->8384/tcp, 0.0.0.0:21027->21027/udp, [::]:8384->8384/tcp, [::]:21027->21027/udp, 0.0.0.0:22000->22000/tcp, [::]:22000->22000/tcp, 0.0.0.0:22000->22000/udp, [::]:22000->22000/udp
+sonarr              lscr.io/linuxserver/sonarr:latest              Up 25 hours             0.0.0.0:8989->8989/tcp, [::]:8989->8989/tcp
+prowlarr            lscr.io/linuxserver/prowlarr:latest            Up 26 hours             0.0.0.0:9696->9696/tcp, [::]:9696->9696/tcp
+calibre-web         lscr.io/linuxserver/calibre-web:latest         Up 26 hours             0.0.0.0:8083->8083/tcp, [::]:8083->8083/tcp
+qbittorrent         lscr.io/linuxserver/qbittorrent:latest         Up 25 hours             0.0.0.0:6881->6881/tcp, 0.0.0.0:6881->6881/udp, [::]:6881->6881/tcp, [::]:6881->6881/udp, 0.0.0.0:8090->8080/tcp, [::]:8090->8080/tcp
+lidarr              lscr.io/linuxserver/lidarr:latest              Up 25 hours             0.0.0.0:8686->8686/tcp, [::]:8686->8686/tcp
+authelia            authelia/authelia:4.37.5                       Up 26 hours (healthy)   0.0.0.0:9091->9091/tcp, [::]:9091->9091/tcp
+privoxy             homelab-privoxy                                Up 26 hours             0.0.0.0:8118->8118/tcp, [::]:8118->8118/tcp
+dnscrypt-proxy      klutchell/dnscrypt-proxy:latest                Up 26 hours             0.0.0.0:5053->5053/tcp, 0.0.0.0:5053->5053/udp, [::]:5053->5053/tcp, [::]:5053->5053/udp
+tor                 dperson/torproxy:latest                        Up 26 hours (healthy)   8118/tcp, 9051/tcp, 0.0.0.0:9050->9050/tcp, [::]:9050->9050/tcp
+nextcloud           nextcloud:latest                               Up 23 hours             0.0.0.0:8081->80/tcp, [::]:8081->80/tcp
+nextcloud-db        postgres:15-alpine                             Up 26 hours             5432/tcp
+crowdsec            crowdsecurity/crowdsec:latest                  Up 26 hours             0.0.0.0:6060->6060/tcp, [::]:6060->6060/tcp, 0.0.0.0:8181->8080/tcp, [::]:8181->8080/tcp
+vaultwarden         vaultwarden/server:latest                      Up 26 hours (healthy)   0.0.0.0:3012->3012/tcp, [::]:3012->3012/tcp, 0.0.0.0:8080->80/tcp, [::]:8080->80/tcp
+grafana             grafana/grafana:latest                         Up 26 hours             0.0.0.0:3003->3000/tcp, [::]:3003->3000/tcp
+unbound             mvance/unbound-rpi:latest                      Up 26 hours (healthy)   0.0.0.0:5335->53/tcp, 0.0.0.0:5335->53/udp, [::]:5335->53/tcp, [::]:5335->53/udp
+uptime-kuma         louislam/uptime-kuma:latest                    Up 26 hours (healthy)   0.0.0.0:3001->3001/tcp, [::]:3001->3001/tcp
+actual-budget       actualbudget/actual-server:latest              Up 26 hours             0.0.0.0:5006->5006/tcp, [::]:5006->5006/tcp
+wireguard           lscr.io/linuxserver/wireguard:latest           Up 26 hours             0.0.0.0:51820->51820/udp, [::]:51820->51820/udp
+freshrss            freshrss/freshrss:latest                       Up 26 hours             0.0.0.0:7070->80/tcp, [::]:7070->80/tcp

@@ -1,0 +1,12 @@
+name: org-ci-tests
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 11 23 * *"  # monthly (minute-safe policy)
+
+permissions: read-all
+
+jobs:
+  ci-tests:
+    uses: gr8monk3ys/org-workflows/.github/workflows/reusable-ci-tests-minimum.yml@a68b865e4de6ad00d010891ff2cd506dbde947ea
