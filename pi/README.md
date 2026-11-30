@@ -27,6 +27,29 @@ passphrase, hardens SSH/UFW/journald, starts the stack and installs the
 automation jobs. For the manual follow-ups (TLS, proxy hosts, first logins),
 see [docs/playbooks/first-boot.md](docs/playbooks/first-boot.md).
 
+## Moving a Pi from the pi-lab repo to this one
+
+A Pi set up from the old pi-lab repository keeps deploying from that checkout
+until it is moved. Run this once on the Pi, as the user that owns the stack:
+
+```bash
+OLD=~/pi-lab                      # the old pi-lab checkout; check: ls "$OLD/docker-compose.yml"
+NEW=~/src/homelab                 # where the homelab checkout goes
+cd "$OLD" && make down            # stop the stack; data and volumes stay
+git clone "$(git -C "$OLD" remote get-url origin | sed 's#/pi-lab\(\.git\)\{0,1\}$#/homelab#')" "$NEW"
+rsync -a --ignore-existing --exclude .git --exclude k3s/ "$OLD"/ "$NEW"/pi/   # .env and runtime data
+grep -q '^COMPOSE_PROJECT_NAME=' "$NEW/pi/.env" ||
+  echo "COMPOSE_PROJECT_NAME=$(basename "$OLD")" >>"$NEW/pi/.env"           # keep the old volume names
+cd "$NEW/pi" && make automation && make up && make status
+make backup                       # first offsite copy and state snapshot in the new repo
+```
+
+The Pi's GitHub access must reach the homelab repo with write access (backups and
+state snapshots push branches to it). If it uses a deploy key, add that key to
+the homelab repo first. After the move, deploy with `make update` from
+`$NEW/pi`; the old checkout can be deleted once `make status` looks right, and
+the pi-lab repo archived. Earlier offsite copies stay readable in pi-lab.
+
 ## Deploying to an existing Pi
 
 Deploy with `make update` rather than `git pull`. It stops the services whose

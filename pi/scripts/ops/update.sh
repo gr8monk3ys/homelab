@@ -2,7 +2,8 @@
 # Deploy: fast-forward the Pi's checkout to origin/main, then bring the stack and
 # automation up to date (`make update`). The part up to the fast-forward is
 # self-contained, so it can bootstrap a checkout that predates it:
-#   git fetch origin && git show origin/main:scripts/ops/update.sh | bash
+#   git fetch origin && git show origin/main:pi/scripts/ops/update.sh | bash
+# (from a homelab checkout; in a standalone pi-lab checkout drop the pi/).
 #
 # Why not plain `git pull`: when upstream stops tracking a runtime file (e.g.
 # n8n/config, which holds n8n's credential encryption key) git deletes it from
@@ -12,15 +13,22 @@
 # deleted. Nothing is touched unless the fast-forward is possible.
 set -euo pipefail
 
-# The checkout: $REPO_DIR, else the repo this script lives in, else (when piped
-# into bash) the repo of the current directory, else ~/homelab.
-repo="${REPO_DIR:-}"
-if [[ -z "$repo" && -f "${BASH_SOURCE[0]:-}" ]]; then
-  repo="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel 2>/dev/null || true)"
+# The stack folder: $REPO_DIR, else the folder this script belongs to, else (when
+# piped into bash) the repo of the current directory, else ~/homelab. Inside the
+# homelab repo the stack is the pi/ subfolder: git work runs at the checkout root
+# but only looks at that folder, and the stack steps run inside it.
+app="${REPO_DIR:-}"
+if [[ -z "$app" && -f "${BASH_SOURCE[0]:-}" ]]; then
+  app="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 fi
-[[ -n "$repo" ]] || repo="$(git rev-parse --show-toplevel 2>/dev/null || true)"
-repo="${repo:-$HOME/homelab}"
-cd "$repo" || { echo "[update] ERROR: no checkout at $repo" >&2; exit 1; }
+[[ -n "$app" ]] || app="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+app="${app:-$HOME/homelab}"
+[[ -f "$app/docker-compose.yml" || ! -f "$app/pi/docker-compose.yml" ]] || app="$app/pi"
+repo="$(git -C "$app" rev-parse --show-toplevel 2>/dev/null)" ||
+  { echo "[update] ERROR: no checkout at $app" >&2; exit 1; }
+prefix="$(git -C "$app" rev-parse --show-prefix)" # "pi/" in homelab, "" in a standalone checkout
+scope="${prefix:-.}"
+cd "$repo"
 branch="${PI_LAB_DEPLOY_BRANCH:-main}"
 upstream="origin/$branch"
 log() { printf '[update] %s\n' "$*"; }
@@ -37,12 +45,12 @@ git fetch -q origin "$branch" || die "git fetch failed"
 # fast-forward. Any other local commit is the operator's to sort out.
 if ! git merge-base --is-ancestor HEAD "$upstream"; then
   base="$(git merge-base HEAD "$upstream")"
-  if [[ -z "$(git diff --name-only "$base" HEAD -- . ':!snapshots/')" ]]; then
+  if [[ -z "$(git diff --name-only "$base" HEAD -- . ":!${prefix}snapshots/")" ]]; then
     keep_branch="pi-snapshots-local-$(date -u +%Y%m%d%H%M%S)"
     git branch "$keep_branch" HEAD
     git reset -q "$base"
-    git checkout -q -- snapshots/ 2>/dev/null || true
-    git clean -qfd -- snapshots/
+    git checkout -q -- "${prefix}snapshots/" 2>/dev/null || true
+    git clean -qfd -- "${prefix}snapshots/"
     log "moved $(git rev-list --count "$base..$keep_branch") local snapshot commit(s) to branch $keep_branch"
   else
     die "local commits on main that are not on $upstream: see 'git log $upstream..HEAD'. Rebase them
@@ -55,19 +63,23 @@ fi
 # new .gitignore) and files that are simply gone upstream.
 # --no-renames: untracking X while adding X.example is otherwise reported as a
 # rename, and the live X would be deleted without ever being considered.
-mapfile -t deleted < <(git diff --no-renames --name-only --diff-filter=D HEAD "$upstream")
+mapfile -t deleted < <(git diff --no-renames --name-only --diff-filter=D HEAD "$upstream" -- "$scope")
 keep_list=()
 if ((${#deleted[@]} > 0)); then
   probe="$(mktemp -d)"
   git init -q "$probe"
   git show "$upstream:.gitignore" >"$probe/.gitignore" 2>/dev/null || true
+  if [[ -n "$prefix" ]]; then
+    mkdir -p "$probe/$prefix"
+    git show "$upstream:${prefix}.gitignore" >"$probe/${prefix}.gitignore" 2>/dev/null || true
+  fi
   mapfile -t keep_list < <(printf '%s\n' "${deleted[@]}" | git -C "$probe" check-ignore --no-index --stdin || true)
   rm -rf "$probe"
 fi
 
 # Local edits to tracked files that upstream also changes would block the merge.
-mapfile -t upstream_changed < <(git diff --no-renames --name-only HEAD "$upstream")
-mapfile -t local_changed < <(git diff --name-only HEAD)
+mapfile -t upstream_changed < <(git diff --no-renames --name-only HEAD "$upstream" -- "$scope")
+mapfile -t local_changed < <(git diff --name-only HEAD -- "$scope")
 blocking=()
 for path in "${local_changed[@]}"; do
   [[ " ${keep_list[*]} " == *" $path "* ]] && continue
@@ -83,7 +95,8 @@ trap '((${#stopped[@]} == 0)) || docker start "${stopped[@]}" >/dev/null 2>&1 ||
 if ((${#keep_list[@]} > 0)); then
   running="$(docker ps --format '{{.Names}}' 2>/dev/null || true)"
   for path in "${keep_list[@]}"; do
-    owner="${path%%/*}"
+    rel="${path#"$prefix"}"
+    owner="${rel%%/*}"
     if grep -qx "$owner" <<<"$running" && [[ " ${stopped[*]} " != *" $owner "* ]]; then
       stopped+=("$owner")
     fi
@@ -120,6 +133,7 @@ log "now at $(git log -1 --format='%h %s')"
 
 # From here on the checkout is the new version: use its library. Automation
 # first: it needs no images, and old job units point at scripts that are gone.
+cd "$app"
 # shellcheck source=scripts/lib/common.sh
 source scripts/lib/common.sh
 pilab_init update
