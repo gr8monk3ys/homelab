@@ -1,0 +1,21 @@
+# Prometheus alerts -> ntfy. ntfy's built-in "alertmanager" template turns the
+# webhook JSON into a readable notification on the pi-lab-alerts topic, the same
+# topic the automation scripts use (PI_LAB_ALERT_URL).
+route:
+  receiver: ntfy
+  group_by: [alertname, instance]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+
+receivers:
+  - name: ntfy
+    webhook_configs:
+      - url: http://ntfy/pi-lab-alerts?template=alertmanager
+        send_resolved: true
+
+inhibit_rules:
+  # A dead target makes its other alerts meaningless noise.
+  - source_matchers: [alertname = InstanceDown]
+    target_matchers: [severity = warning]
+    equal: [instance]

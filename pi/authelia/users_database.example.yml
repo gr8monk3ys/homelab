@@ -1,0 +1,17 @@
+# Authelia users database TEMPLATE.
+#
+# The live file is authelia/users_database.yml — NOT tracked in git because
+# it contains password hashes. Copy this template:
+#
+#   cp authelia/users_database.example.yml authelia/users_database.yml
+#
+# Generate a password hash with:
+#   docker run --rm authelia/authelia:4.37.5 authelia hash-password 'your-password'
+
+users:
+  youruser:
+    displayname: youruser
+    password: $argon2id$v=19$m=65536,t=3,p=4$REPLACE_ME_WITH_A_REAL_HASH
+    email: admin@example.com
+    groups:
+      - admins

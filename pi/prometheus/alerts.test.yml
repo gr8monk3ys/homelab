@@ -1,0 +1,85 @@
+# promtool test rules prometheus/alerts.test.yml  (run by `make check`)
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'up{job="node", instance="node-exporter:9100"}'
+        values: '0x10'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: InstanceDown
+        exp_alerts:
+          - exp_labels: {severity: critical, job: node, instance: "node-exporter:9100"}
+            exp_annotations:
+              summary: "Instance node-exporter:9100 down"
+              description: "node target node-exporter:9100 has been unreachable for more than 5 minutes."
+
+  - interval: 1m
+    input_series:
+      - series: 'node_filesystem_avail_bytes{instance="pi", fstype="ext4", mountpoint="/"}'
+        values: '10x30'
+      - series: 'node_filesystem_size_bytes{instance="pi", fstype="ext4", mountpoint="/"}'
+        values: '100x30'
+      # A USB media disk (MEDIA_ROOT) is watched too...
+      - series: 'node_filesystem_avail_bytes{instance="pi", fstype="ext4", mountpoint="/mnt/media"}'
+        values: '5x30'
+      - series: 'node_filesystem_size_bytes{instance="pi", fstype="ext4", mountpoint="/mnt/media"}'
+        values: '100x30'
+      # ...but the small, mostly static boot partition is not.
+      - series: 'node_filesystem_avail_bytes{instance="pi", fstype="vfat", mountpoint="/boot/firmware"}'
+        values: '5x30'
+      - series: 'node_filesystem_size_bytes{instance="pi", fstype="vfat", mountpoint="/boot/firmware"}'
+        values: '100x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: DiskSpaceLow
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: pi, fstype: ext4, mountpoint: "/"}
+            exp_annotations:
+              summary: "Filesystem / over 85% full"
+              description: "pi / is 90.0% full."
+          - exp_labels: {severity: warning, instance: pi, fstype: ext4, mountpoint: "/mnt/media"}
+            exp_annotations:
+              summary: "Filesystem /mnt/media over 85% full"
+              description: "pi /mnt/media is 95.0% full."
+
+  - interval: 1m
+    input_series:
+      - series: 'node_thermal_zone_temp{instance="pi", zone="0", type="cpu-thermal"}'
+        values: '82x15'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: SoCTemperatureHigh
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: pi}
+            exp_annotations:
+              summary: "SoC temperature above 80 C"
+              description: "pi is at 82.0 C; check cooling before it throttles."
+
+  - interval: 1m
+    input_series:
+      - series: 'node_thermal_zone_temp{instance="pi", zone="0", type="cpu-thermal"}'
+        values: '65x15'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: SoCTemperatureHigh
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'node_memory_SwapTotal_bytes{instance="pi"}'
+        values: '2000x20'
+      - series: 'node_memory_SwapFree_bytes{instance="pi"}'
+        values: '50x20'
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: SwapExhausted
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: pi}
+            exp_annotations:
+              summary: "Swap almost exhausted"
+              description: "pi has under 5% swap free; stop or trim a memory-hungry service (docs/automation.md#memory-budget)."

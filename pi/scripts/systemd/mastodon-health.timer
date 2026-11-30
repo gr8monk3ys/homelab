@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Mastodon health monitor every 3 minutes
+
+[Timer]
+OnCalendar=*:0/3
+Persistent=true
+RandomizedDelaySec=30s
+Unit=pi-lab-job@mastodon-health.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily app-data backup timer (Nextcloud/Paperless/Vaultwarden)
+
+[Timer]
+OnCalendar=*-*-* 04:10:00
+Persistent=true
+RandomizedDelaySec=20m
+Unit=pi-lab-job@appdata-backup.service
+
+[Install]
+WantedBy=timers.target

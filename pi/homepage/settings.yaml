@@ -1,0 +1,26 @@
+# Homepage settings (https://gethomepage.dev/configs/settings/).
+# Icons are served locally from homepage/icons (mounted at /app/public/icons), so
+# the dashboard keeps working when the internet is down.
+title: pi-lab
+description: Raspberry Pi 5 homelab dashboard
+favicon: /icons/raspberry-pi.png
+theme: dark
+color: zinc
+headerStyle: clean
+hideVersion: true
+layout:
+  Network:
+    style: row
+    columns: 3
+  Security:
+    style: row
+    columns: 3
+  Productivity:
+    style: row
+    columns: 3
+  Media:
+    style: row
+    columns: 3
+  Monitoring:
+    style: row
+    columns: 3

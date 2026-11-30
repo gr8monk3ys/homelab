@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Fast gate that Claude Code runs before a session can finish. It is the repo's
+# own validation suite, `make check` (scripts/ci/check.sh), which CI also runs;
+# steps whose tool is missing locally (docker, bats, shellcheck...) are skipped.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+bash scripts/ci/check.sh

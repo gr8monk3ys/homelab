@@ -1,0 +1,11 @@
+[Unit]
+Description=Weekly Mastodon remote-media cache cleanup
+
+[Timer]
+OnCalendar=Sun *-*-* 05:30:00
+Persistent=true
+RandomizedDelaySec=20m
+Unit=pi-lab-job@mastodon-media-cleanup.service
+
+[Install]
+WantedBy=timers.target

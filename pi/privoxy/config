@@ -1,0 +1,16 @@
+listen-address 0.0.0.0:8118
+logdir /var/log/privoxy
+logfile logfile
+debug 1024
+debug 4096
+actionsfile match-all.action
+actionsfile default.action
+actionsfile user.action
+filterfile default.filter
+filterfile user.filter
+send-client-ip-header 0
+accept-intercepted-requests 1
+allow-cgi-request-crunching 0
+split-large-forms 0
+keep-alive-timeout 5
+socket-timeout 300

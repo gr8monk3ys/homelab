@@ -1,0 +1,71 @@
+# Authelia configuration TEMPLATE (authelia/authelia:4.37.x)
+#
+# The live file is authelia/configuration.yml — it is intentionally NOT
+# tracked in git because it can contain secrets. Copy this template:
+#
+#   cp authelia/configuration.example.yml authelia/configuration.yml
+#
+# SECRETS — pick exactly ONE of the two options below. Authelia refuses to
+# start if a secret is defined both in this file and via environment.
+#
+# Option A (recommended): remove/leave-unset jwt_secret, session.secret and
+# storage.encryption_key in this file, and instead pass them to the authelia
+# service as environment variables sourced from .env, e.g. in
+# docker-compose.yml (there is a ready commented-out block there):
+#
+#     environment:
+#       AUTHELIA_JWT_SECRET: "${AUTHELIA_JWT_SECRET}"
+#       AUTHELIA_SESSION_SECRET: "${AUTHELIA_SESSION_SECRET}"
+#       AUTHELIA_STORAGE_ENCRYPTION_KEY: "${AUTHELIA_STORAGE_ENCRYPTION_KEY}"
+#
+# Option B: write the secrets inline below (as the previous live setup did)
+# and keep the file out of git. Generate values with: openssl rand -hex 32
+#
+# NOTE: storage.encryption_key cannot be changed freely after first start —
+# it encrypts /config/db.sqlite3. Changing it requires resetting or
+# re-encrypting the storage database.
+
+server:
+  host: 0.0.0.0
+  port: 9091
+
+log:
+  level: warn
+
+# Option B only — otherwise set AUTHELIA_JWT_SECRET in the environment.
+# jwt_secret: <openssl rand -hex 32>
+
+default_redirection_url: http://172.16.0.20:3000
+
+totp:
+  issuer: homelab.local
+
+authentication_backend:
+  file:
+    path: /config/users_database.yml
+
+access_control:
+  default_policy: one_factor
+  rules: []
+
+session:
+  # Option B only — otherwise set AUTHELIA_SESSION_SECRET in the environment.
+  # secret: <openssl rand -hex 32>
+  domain: 172.16.0.20
+  expiration: 3600
+  inactivity: 300
+
+regulation:
+  max_retries: 3
+  find_time: 120
+  ban_time: 300
+
+storage:
+  # Option B only — otherwise set AUTHELIA_STORAGE_ENCRYPTION_KEY in the environment.
+  # encryption_key: <openssl rand -hex 32, minimum 20 chars>
+  local:
+    path: /config/db.sqlite3
+
+notifier:
+  filesystem:
+    filename: /config/notification.txt

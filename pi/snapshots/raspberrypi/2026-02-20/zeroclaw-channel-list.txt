@@ -1,0 +1,22 @@
+[2m2026-02-20T06:11:51.413753Z[0m [32m INFO[0m [2mzeroclaw::config::schema[0m[2m:[0m Config loaded [3mpath[0m[2m=[0m/home/gr8monk3ys/.zeroclaw/config.toml [3mworkspace[0m[2m=[0m/home/gr8monk3ys/.zeroclaw/workspace [3msource[0m[2m=[0m"default" [3minitialized[0m[2m=[0mfalse
+Channels:
+  ✅ CLI (always available)
+  ✅ Telegram
+  ❌ Discord
+  ❌ Slack
+  ❌ Mattermost
+  ❌ Webhook
+  ❌ iMessage
+  ❌ Matrix
+  ❌ Signal
+  ❌ WhatsApp
+  ❌ Linq
+  ❌ Email
+  ❌ IRC
+  ❌ Lark
+  ❌ DingTalk
+  ❌ QQ
+
+To start channels: zeroclaw channel start
+To check health:    zeroclaw channel doctor
+To configure:      zeroclaw onboard

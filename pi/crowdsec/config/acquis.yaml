@@ -1,0 +1,20 @@
+# CrowdSec log acquisition.
+#
+# Host logs: the compose service mounts /var/log (host) read-only, so the
+# sshd/linux collections parse the Pi's auth and system logs.
+# NPM logs: ./npm/data/logs is mounted at /var/log/npm read-only. NPM writes
+# nginx-format access logs per proxy host (proxy-host-N_access.log) plus
+# fallback_access.log; the crowdsecurity/nginx collection parses them.
+source: file
+filenames:
+  - /var/log/auth.log
+  - /var/log/syslog
+labels:
+  type: syslog
+---
+source: file
+filenames:
+  - /var/log/npm/proxy-host-*_access.log
+  - /var/log/npm/fallback_access.log
+labels:
+  type: nginx

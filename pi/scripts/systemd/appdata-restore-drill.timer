@@ -1,0 +1,11 @@
+[Unit]
+Description=Monthly restore drill for the app-data offsite copy
+
+[Timer]
+OnCalendar=*-*-01 05:40:00
+Persistent=true
+RandomizedDelaySec=15m
+Unit=pi-lab-job@appdata-restore-drill.service
+
+[Install]
+WantedBy=timers.target
