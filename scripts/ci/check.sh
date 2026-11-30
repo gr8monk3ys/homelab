@@ -7,6 +7,7 @@
 #   systemd  systemd-analyze verify on the rendered units
 #   bats     tests/*.bats
 # Each step is skipped (not failed) when its tool is missing locally; CI has all.
+# k3s/ (the K3s homelab) has its own suite, run by .github/workflows/k3s.yml.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
@@ -32,14 +33,14 @@ else echo "skip: docker not installed"; fi
 
 step shell
 if have shellcheck; then
-  mapfile -t scripts < <(git ls-files '*.sh' ':!:.claude/**' | sort -u)
+  mapfile -t scripts < <(git ls-files '*.sh' ':!:.claude/**' ':!:k3s/**' | sort -u)
   run shellcheck shellcheck -x "${scripts[@]}"
 else echo "skip: shellcheck not installed"; fi
 
 step python
 if have ruff; then
-  run ruff-lint ruff check .
-  run ruff-format ruff format --check .
+  run ruff-lint ruff check --extend-exclude k3s .
+  run ruff-format ruff format --check --extend-exclude k3s .
 else echo "skip: ruff not installed"; fi
 
 step prometheus

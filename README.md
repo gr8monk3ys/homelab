@@ -155,7 +155,14 @@ scripts/{backup,monitor,apps,ops,host}/   jobs and tools     scripts/systemd/  j
 prometheus/                   rules, rule tests, Alertmanager    homepage/  dashboard
 tests/                        bats + config consistency tests    docs/      playbooks, ADRs
 GLOSSARY.md                    domain glossary     .claude/skills/  vendored agent skills
+k3s/                          the K3s homelab (its own README, CI and docs)
 ```
+
+`k3s/` is a separate project that shares this repo: a K3s/Kubernetes homelab
+(65-service catalogue, ArgoCD GitOps, SOPS secrets) that runs on one PC under k3d,
+not on the Pi. It moved here from `gr8monk3ys/homelab`. Nothing in the Compose
+stack depends on it; `make check` skips it and `.github/workflows/k3s.yml` runs its
+own suite when it changes. See [k3s/README.md](k3s/README.md).
 
 ## Docs
 

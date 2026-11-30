@@ -3,6 +3,8 @@
 Docker Compose homelab on one Raspberry Pi 5. Operator interface: `make help`.
 Validate every change with `make check` (compose, shellcheck, promtool, systemd, bats);
 CI runs the same script. Glossary: `GLOSSARY.md`. Decisions: `docs/adr/`.
+`k3s/` is a separate K3s homelab with its own `k3s/CLAUDE.md`, CI (`.github/workflows/k3s.yml`)
+and checks; `make check` skips it.
 
 ## How we work
 

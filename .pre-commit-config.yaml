@@ -1,6 +1,6 @@
 # Vendored third-party files and app-managed state/config are left byte-for-byte
 # as their owners write them.
-exclude: ^(\.claude/skills/|snapshots/|actual-budget/|crowdsec/|freshrss/|jellyfin/|n8n/|prowlarr/|qbittorrent/|speedtest-tracker/|syncthing/|unbound/var/|wireguard/)
+exclude: ^(\.claude/skills/|k3s/|snapshots/|actual-budget/|crowdsec/|freshrss/|jellyfin/|n8n/|prowlarr/|qbittorrent/|speedtest-tracker/|syncthing/|unbound/var/|wireguard/)
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
