@@ -25,6 +25,10 @@ toggle. `./scripts/services.sh list` prints the catalogue.
 Running 65 services on one node is not the intent and would not fit; the
 catalogue is a menu, not a target. Pick the handful you actually want.
 
+## The Pi stack
+
+[`pi/`](pi/) is the Raspberry Pi 5 Docker Compose homelab that used to be the pi-lab repository, merged here with its history. It has its own [README](pi/README.md) and `make check`.
+
 ## How it fits together
 
 - **Catalogue.** `kubernetes/services/<name>/service.yaml` is the interface;

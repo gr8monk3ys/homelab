@@ -7,7 +7,7 @@
 #   systemd  systemd-analyze verify on the rendered units
 #   bats     tests/*.bats
 # Each step is skipped (not failed) when its tool is missing locally; CI has all.
-# k3s/ (the K3s homelab) has its own suite, run by .github/workflows/k3s.yml.
+# The K3s homelab (the rest of this repo) has its own suite, scripts/ci.sh at the repo root.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."

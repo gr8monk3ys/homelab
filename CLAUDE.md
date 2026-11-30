@@ -41,6 +41,7 @@ Run `just verify` (`./scripts/ci.sh` then `./test/e2e-default-install.sh`, exact
 - two tables carry "what is enabled": `SERVICE_GROUPS` in `scripts/lib/services.sh` (group → toggle, default, ArgoCD project, in install order) and `HELM_INFRA_RELEASES` in `scripts/lib/helm.sh` (release → chart, namespace, toggle, health check); ArgoCD's `ENABLE_GITOPS` default is the `argocd` row of `_health_infra_local_spec` in `scripts/lib/health.sh` (the other rows there, local-path, Garage and CrowdSec, have no toggle and always install). Add a row; never restate a default elsewhere
 - `GLOSSARY.md` — the glossary (service, descriptor, group, opt-in, placeholder, render); `docs/adr/` — decisions; `docs/research/` — research notes
 - `docs/credentials.md` documents how to read every generated secret (`generate-secrets.sh --list` is the authoritative list, not the doc); `docs/runbooks/` are day-2 docs
+- `pi/` — the Raspberry Pi 5 Docker Compose stack (was the pi-lab repo, merged with its history); its own `pi/CLAUDE.md` and `make check`, run in CI as the `pi` job
 - `archive/legacy` branch — the removed `legacy/` and `extras/` trees
 
 ## Rules
