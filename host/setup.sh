@@ -29,8 +29,9 @@ echo "== RAID at $RAID_MOUNT"
 if ! grep -q "UUID=$RAID_UUID" /etc/fstab; then
   cp /etc/fstab "/etc/fstab.bak.$(date +%Y%m%d%H%M%S)"
   # ntfs3 has no Unix owners: every file is 1000:1000, which is what the pods
-  # run as. nofail keeps the desktop booting if the array is missing; K3s
-  # then refuses to start (RequiresMountsFor below), which is the point.
+  # run as. nofail keeps the host booting when ntfs3 refuses a dirty volume
+  # after a crash; K3s still starts, and the RAID's hostPath PVs (type:
+  # Directory) keep media pods off the empty mount point (ADR 0013).
   echo "UUID=$RAID_UUID $RAID_MOUNT ntfs3 uid=1000,gid=1000,umask=002,iocharset=utf8,prealloc,nofail,x-systemd.device-timeout=60s 0 0" >>/etc/fstab
   systemctl daemon-reload
 fi
@@ -71,11 +72,9 @@ fi
 
 echo "== K3s $K3S_VERSION"
 install -D -m 0644 "$here/k3s-config.yaml" /etc/rancher/k3s/config.yaml
-install -d -m 0755 /etc/systemd/system/k3s.service.d
-cat >/etc/systemd/system/k3s.service.d/10-raid.conf <<EOF
-[Unit]
-RequiresMountsFor=$RAID_MOUNT
-EOF
+# Earlier versions tied K3s to the RAID mount; one dirty NTFS volume then
+# kept every app down.
+rm -f /etc/systemd/system/k3s.service.d/10-raid.conf
 install -d -m 0700 /var/lib/homelab/volumes
 if [[ "$(k3s --version 2>/dev/null | head -1)" != *"$K3S_VERSION"* ]]; then
   installer=$(mktemp)

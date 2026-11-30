@@ -8,6 +8,7 @@ What survives what, and how to get back.
 | One app's config | B2 restic repo | `./hack/restore.sh <namespace> <app>` |
 | The K3s install | `/var/lib/homelab/volumes`, Git | `sudo ./host/setup.sh`, `./hack/bootstrap.sh`: volumes are reattached by path. |
 | The SSD (OS, volumes, Immich library) | RAID, B2, Git, age key in password manager | Reinstall Arch, then the whole of [bring-up](bring-up.md), then `./hack/restore.sh` for every app, `photos immich` included. |
+| The RAID mount, after a crash (`volume is dirty`) | Everything | `RaidNotMounted` fires and media pods wait. `sudo ntfsfix -d /dev/md126p1 && sudo systemctl start mnt-raid.mount`; the pods then start on their own. ntfsfix only clears the flag; it is not a chkdsk. |
 | The RAID | SSD (Immich library and DB dumps, app config), B2, Git | New array, then bring-up. Media is gone unless re-downloaded. |
 | The age key | — | **Nothing in Git decrypts.** Make a new key and `hack/cluster-secrets.sh` again; the B2 restic repositories need the old `VOLSYNC_RESTIC_PASSWORD`, so also keep that value in the password manager. |
 

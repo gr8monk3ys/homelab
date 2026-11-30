@@ -28,6 +28,16 @@ spec:
           annotations:
             summary: "RAID {{ $labels.device }} is degraded ({{ $value }} disk(s) missing)"
             description: "`cat /proc/mdstat`. Until it rebuilds, one more disk failure loses the array."
+        - alert: RaidNotMounted
+          # ntfs3 refuses a volume left dirty by a crash; nofail lets the host
+          # boot without it, so nothing else says it is missing.
+          expr: absent(node_filesystem_size_bytes{mountpoint="/mnt/raid"})
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "The RAID is not mounted at /mnt/raid"
+            description: "Media apps cannot start until it is. `journalctl -b -u mnt-raid.mount`; for 'volume is dirty', see docs/runbooks/disaster-recovery.md."
     - name: disks
       rules:
         - alert: SmartFailing

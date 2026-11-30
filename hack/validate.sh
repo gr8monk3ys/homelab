@@ -8,6 +8,7 @@
 #      with cluster-settings, placeholder cluster-secrets and its own substitute.
 #   4. Rules kubeconform cannot see, on the rendered objects:
 #      - a single-replica Deployment with a PVC uses strategy Recreate;
+#      - a hostPath PersistentVolume has type Directory;
 #      - every container sets allowPrivilegeEscalation: false and drops ALL
 #        capabilities, unless its pod carries homelab.io/security-exception;
 #      - every app renders a NetworkPolicy, or its Namespace says why not in
@@ -108,6 +109,9 @@ for line in "${flux_ks[@]}"; do
       and ([.spec.template.spec.volumes[]? | select(has("persistentVolumeClaim"))] | length > 0)
       and .spec.strategy.type != "Recreate")
     | "Deployment " + .metadata.name + " has a PVC and one replica: use strategy Recreate"' "$out")
+  while IFS= read -r msg; do [[ -n $msg ]] && fail "$name: $msg"; done < <(yq -r '
+    select(.kind == "PersistentVolume" and has("spec") and (.spec | has("hostPath")) and .spec.hostPath.type != "Directory")
+    | "PersistentVolume " + .metadata.name + ": set hostPath.type: Directory, so a pod never writes into an unmounted /mnt/raid"' "$out")
   while IFS= read -r msg; do [[ -n $msg ]] && fail "$name: $msg"; done < <(yq -r '
     select(.kind == "Deployment" or .kind == "DaemonSet" or .kind == "StatefulSet" or .kind == "CronJob" or .kind == "Job")
     | (.spec.jobTemplate.spec.template // .spec.template) as $t
