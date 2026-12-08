@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.*.local)",
+      "Read(./**/.env)",
+      "Read(./**/.env.local)",
+      "Read(./secrets/**)",
+      "Read(./config/secrets.yaml)",
+      "Read(./local/**)",
+      "Read(./.secrets/**)",
+      "Read(./ansible/inventory/host_vars/*/vault.yml)",
+      "Read(./**/*.pem)",
+      "Read(./**/*.key)",
+      "Read(./**/kubeconfig)",
+      "Read(./**/*.kubeconfig)",
+      "Read(./pi/wireguard/server/**)",
+      "Read(./pi/wireguard/wg_confs/**)",
+      "Read(./pi/wireguard/peer*/**)",
+      "Read(./pi/authelia/configuration.yml)",
+      "Read(./pi/authelia/users_database.yml)",
+      "Read(./pi/crowdsec/config/*_api_credentials.yaml)",
+      "Read(./pi/calibre-web/client_secrets.json)"
+    ]
+  }
+}
