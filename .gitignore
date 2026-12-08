@@ -159,3 +159,4 @@ npm-debug.log*
 
 # verify evidence (scripts/verify_summary.py)
 reports/
+CLAUDE.local.md
