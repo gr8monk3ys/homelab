@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Fast gate that Claude Code runs before a session can finish: ./hack/validate.sh,
+# the same offline check of the Flux tree that CI runs. pi/ has its own
+# scripts/verify (`make check` there), run in CI as the pi job.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+./hack/validate.sh

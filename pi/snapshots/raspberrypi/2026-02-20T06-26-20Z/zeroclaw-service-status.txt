@@ -1,0 +1,53 @@
+enabled
+active
+● zeroclaw.service - ZeroClaw daemon
+     Loaded: loaded (/home/gr8monk3ys/.config/systemd/user/zeroclaw.service; enabled; preset: enabled)
+     Active: active (running) since Thu 2026-02-19 22:05:26 PST; 20min ago
+ Invocation: d553c4ab2142497b9b2ee31f1d08f8e2
+   Main PID: 704876 (zeroclaw)
+      Tasks: 6 (limit: 9570)
+        CPU: 242ms
+     CGroup: /user.slice/user-1000.slice/user@1000.service/app.slice/zeroclaw.service
+             └─704876 /home/gr8monk3ys/.cargo/bin/zeroclaw daemon
+
+Feb 19 22:05:26 raspberrypi systemd[1128]: Started zeroclaw.service - ZeroClaw daemon.
+Feb 19 22:05:26 raspberrypi zeroclaw[704876]: 2026-02-20T06:05:26.540312Z  INFO zeroclaw::config::schema: Config loaded path=/home/gr8monk3ys/.zeroclaw/config.toml workspace=/home/gr8monk3ys/.zeroclaw/workspace source="default" initialized=false
+Feb 19 22:05:26 raspberrypi zeroclaw[704876]: 2026-02-20T06:05:26.540349Z  INFO zeroclaw: 🧠 Starting ZeroClaw Daemon on 127.0.0.1:3001
+Feb 19 22:05:26 raspberrypi zeroclaw[704876]: 🧠 ZeroClaw daemon started
+Feb 19 22:05:26 raspberrypi zeroclaw[704876]:    Gateway:  http://127.0.0.1:3001
+Feb 19 22:05:26 raspberrypi zeroclaw[704876]:    Components: gateway, channels, heartbeat, scheduler
+Feb 19 22:05:26 raspberrypi zeroclaw[704876]:    Ctrl+C to stop
+Feb 19 22:05:26 raspberrypi zeroclaw[704876]: 2026-02-20T06:05:26.540530Z ERROR zeroclaw::daemon: Daemon component 'gateway' failed: Address already in use (os error 98)
+Feb 19 22:05:26 raspberrypi zeroclaw[704876]: 2026-02-20T06:05:26.540578Z  INFO zeroclaw::providers::reliable: Warming up provider connection pool provider="openrouter"
+Feb 19 22:05:26 raspberrypi zeroclaw[704876]:   🧩 Skills:   SKILL_TEMPLATE, CONTRIBUTING
+Feb 19 22:05:26 raspberrypi zeroclaw[704876]: 🦀 ZeroClaw Channel Server
+Feb 19 22:05:26 raspberrypi zeroclaw[704876]:   🤖 Model:    openrouter/auto
+Feb 19 22:05:26 raspberrypi zeroclaw[704876]:   🧠 Memory:   sqlite (auto-save: on)
+Feb 19 22:05:26 raspberrypi zeroclaw[704876]:   📡 Channels: telegram
+Feb 19 22:05:26 raspberrypi zeroclaw[704876]:   Listening for messages... (Ctrl+C to stop)
+Feb 19 22:05:26 raspberrypi zeroclaw[704876]:   🚦 In-flight message limit: 8
+Feb 19 22:05:26 raspberrypi zeroclaw[704876]: 2026-02-20T06:05:26.788318Z  INFO zeroclaw::channels::telegram: Telegram channel listening for messages...
+Feb 19 22:05:28 raspberrypi zeroclaw[704876]: 2026-02-20T06:05:28.541202Z ERROR zeroclaw::daemon: Daemon component 'gateway' failed: Address already in use (os error 98)
+Feb 19 22:05:32 raspberrypi zeroclaw[704876]: 2026-02-20T06:05:32.542858Z ERROR zeroclaw::daemon: Daemon component 'gateway' failed: Address already in use (os error 98)
+Feb 19 22:05:40 raspberrypi zeroclaw[704876]: 2026-02-20T06:05:40.544122Z ERROR zeroclaw::daemon: Daemon component 'gateway' failed: Address already in use (os error 98)
+Feb 19 22:05:56 raspberrypi zeroclaw[704876]: 2026-02-20T06:05:56.545374Z ERROR zeroclaw::daemon: Daemon component 'gateway' failed: Address already in use (os error 98)
+Feb 19 22:06:28 raspberrypi zeroclaw[704876]: 2026-02-20T06:06:28.546933Z ERROR zeroclaw::daemon: Daemon component 'gateway' failed: Address already in use (os error 98)
+Feb 19 22:07:28 raspberrypi zeroclaw[704876]: 2026-02-20T06:07:28.548493Z ERROR zeroclaw::daemon: Daemon component 'gateway' failed: Address already in use (os error 98)
+Feb 19 22:08:28 raspberrypi zeroclaw[704876]: 2026-02-20T06:08:28.549562Z ERROR zeroclaw::daemon: Daemon component 'gateway' failed: Address already in use (os error 98)
+Feb 19 22:09:28 raspberrypi zeroclaw[704876]: 2026-02-20T06:09:28.551328Z ERROR zeroclaw::daemon: Daemon component 'gateway' failed: Address already in use (os error 98)
+Feb 19 22:10:28 raspberrypi zeroclaw[704876]: 2026-02-20T06:10:28.552854Z ERROR zeroclaw::daemon: Daemon component 'gateway' failed: Address already in use (os error 98)
+Feb 19 22:11:28 raspberrypi zeroclaw[704876]: 2026-02-20T06:11:28.554013Z ERROR zeroclaw::daemon: Daemon component 'gateway' failed: Address already in use (os error 98)
+Feb 19 22:12:28 raspberrypi zeroclaw[704876]: 2026-02-20T06:12:28.555689Z ERROR zeroclaw::daemon: Daemon component 'gateway' failed: Address already in use (os error 98)
+Feb 19 22:13:28 raspberrypi zeroclaw[704876]: 2026-02-20T06:13:28.556986Z ERROR zeroclaw::daemon: Daemon component 'gateway' failed: Address already in use (os error 98)
+Feb 19 22:14:28 raspberrypi zeroclaw[704876]: 2026-02-20T06:14:28.558743Z ERROR zeroclaw::daemon: Daemon component 'gateway' failed: Address already in use (os error 98)
+Feb 19 22:15:28 raspberrypi zeroclaw[704876]: 2026-02-20T06:15:28.559502Z ERROR zeroclaw::daemon: Daemon component 'gateway' failed: Address already in use (os error 98)
+Feb 19 22:16:28 raspberrypi zeroclaw[704876]: 2026-02-20T06:16:28.560902Z ERROR zeroclaw::daemon: Daemon component 'gateway' failed: Address already in use (os error 98)
+Feb 19 22:17:28 raspberrypi zeroclaw[704876]: 2026-02-20T06:17:28.561443Z ERROR zeroclaw::daemon: Daemon component 'gateway' failed: Address already in use (os error 98)
+Feb 19 22:18:28 raspberrypi zeroclaw[704876]: 2026-02-20T06:18:28.562512Z ERROR zeroclaw::daemon: Daemon component 'gateway' failed: Address already in use (os error 98)
+Feb 19 22:19:28 raspberrypi zeroclaw[704876]: 2026-02-20T06:19:28.564082Z ERROR zeroclaw::daemon: Daemon component 'gateway' failed: Address already in use (os error 98)
+Feb 19 22:20:28 raspberrypi zeroclaw[704876]: 2026-02-20T06:20:28.566083Z ERROR zeroclaw::daemon: Daemon component 'gateway' failed: Address already in use (os error 98)
+Feb 19 22:21:28 raspberrypi zeroclaw[704876]: 2026-02-20T06:21:28.567562Z ERROR zeroclaw::daemon: Daemon component 'gateway' failed: Address already in use (os error 98)
+Feb 19 22:22:28 raspberrypi zeroclaw[704876]: 2026-02-20T06:22:28.568463Z ERROR zeroclaw::daemon: Daemon component 'gateway' failed: Address already in use (os error 98)
+Feb 19 22:23:28 raspberrypi zeroclaw[704876]: 2026-02-20T06:23:28.569781Z ERROR zeroclaw::daemon: Daemon component 'gateway' failed: Address already in use (os error 98)
+Feb 19 22:24:28 raspberrypi zeroclaw[704876]: 2026-02-20T06:24:28.570232Z ERROR zeroclaw::daemon: Daemon component 'gateway' failed: Address already in use (os error 98)
+Feb 19 22:25:28 raspberrypi zeroclaw[704876]: 2026-02-20T06:25:28.571509Z ERROR zeroclaw::daemon: Daemon component 'gateway' failed: Address already in use (os error 98)

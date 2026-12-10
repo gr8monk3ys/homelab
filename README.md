@@ -32,6 +32,7 @@ GitHub (main) ──Flux pulls──▶ K3s "homelab" (systemd on the Arch host)
 | `apps/<group>/<app>/` | `ks.yaml` (the app's Flux Kustomization) and `app/` (its manifests). A group shares a namespace. |
 | `components/volsync/` | Nightly restic backup of PVC `${APP}` to B2; an app opts in from its `ks.yaml`. |
 | `hack/` | `validate.sh` (CI), `cluster-secrets.sh`, `bootstrap.sh`, `restore.sh`. |
+| `pi/` | The Raspberry Pi 5 Docker Compose homelab that used to be the pi-lab repository, merged here with its history. Its own [README](pi/README.md) and `make check`. |
 | `docs/` | ADRs (0011–0013 current; `adr/superseded/` is the installer's history), runbooks. |
 
 ## Backups

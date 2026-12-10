@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily encrypted offsite Mastodon backup timer
+
+[Timer]
+OnCalendar=*-*-* 04:20:00
+Persistent=true
+RandomizedDelaySec=20m
+Unit=pi-lab-job@mastodon-offsite-backup.service
+
+[Install]
+WantedBy=timers.target

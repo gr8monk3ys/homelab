@@ -1,0 +1,57 @@
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+eth0             DOWN           
+wlan0            UP             172.16.0.20/24 fd17:477f:a834:4eef:fd06:5e2e:20ae:55a2/64 fe80::b336:9dc8:5157:83d0/64 
+br-aa7f4e3873a4  UP             172.18.0.1/16 fe80::84e3:deff:fec0:a568/64 
+docker0          DOWN           172.17.0.1/16 fe80::88b4:79ff:fe05:4a1b/64 
+vetha198f42@if2  UP             fe80::10ae:72ff:fe9d:c79e/64 
+veth91c883d@if2  UP             fe80::1cdf:aaff:fea9:4e8d/64 
+vetha768a83@if2  UP             fe80::347c:fff:fef9:6dd7/64 
+veth8222cc5@if2  UP             fe80::bc84:d9ff:fe8c:8557/64 
+veth1a2f9a5@if2  UP             fe80::5c84:6fff:fee9:26b1/64 
+veth5751b00@if2  UP             fe80::3ccf:86ff:fedb:9c9d/64 
+veth030a102@if2  UP             fe80::8476:c4ff:fe79:10d9/64 
+vethe6d70a0@if2  UP             fe80::4c5a:ccff:fe06:e7d9/64 
+veth0a9aa5f@if2  UP             fe80::1041:a0ff:fe5c:120a/64 
+veth5805fb5@if2  UP             fe80::98a0:e1ff:fed6:aaaa/64 
+veth10110d1@if2  UP             fe80::4c06:a8ff:fe69:2c31/64 
+vethddf8996@if2  UP             fe80::2830:37ff:fe19:db58/64 
+vethf572c53@if2  UP             fe80::4c32:1cff:fe73:b072/64 
+vethd089cf4@if2  UP             fe80::f8c6:99ff:fe8d:9426/64 
+veth7ebb4e9@if2  UP             fe80::d0b8:b7ff:fee9:232a/64 
+veth021c754@if2  UP             fe80::30a2:c8ff:fe41:3f88/64 
+veth93666e2@if2  UP             fe80::f0f4:22ff:fe37:b8bb/64 
+veth0549213@if2  UP             fe80::80c3:46ff:fec2:a49f/64 
+veth6c576b2@if2  UP             fe80::60c0:90ff:feb8:ba54/64 
+veth6883363@if2  UP             fe80::b0bb:faff:fea2:f97a/64 
+veth154fd88@if2  UP             fe80::28e6:49ff:fee8:1279/64 
+veth7136c47@if2  UP             fe80::7c7a:91ff:febf:d221/64 
+vethc22ecce@if2  UP             fe80::f003:afff:fed3:e654/64 
+veth7edebb1@if2  UP             fe80::8a:3ff:fefc:d641/64 
+vethe6b6277@if2  UP             fe80::8dd:4fff:fe0a:d9e6/64 
+veth45e15d5@if2  UP             fe80::c88c:40ff:fe05:d470/64 
+vethba66356@if2  UP             fe80::90b2:69ff:fe7a:74df/64 
+vethfb4bde8@if2  UP             fe80::6cde:9dff:fe35:fddc/64 
+veth66f0d2a@if2  UP             fe80::bc3b:d7ff:fed0:83db/64 
+veth64635b9@if2  UP             fe80::9c55:61ff:fe97:3eab/64 
+veth320f5c4@if2  UP             fe80::fc1b:d3ff:fe45:c3cd/64 
+veth3dc07b2@if2  UP             fe80::8060:cdff:fe21:a5c4/64 
+veth7bbc360@if2  UP             fe80::e0b5:e6ff:fe54:5f20/64 
+br-79714e3e7dd0  UP             172.19.0.1/16 fe80::e410:73ff:fe89:6ea/64 
+veth0aa409c@if2  UP             fe80::107c:a2ff:fe75:bd68/64 
+vethfcf4e14@if2  UP             fe80::c84a:1aff:fe2e:3ff3/64 
+veth209bbc0@if2  UP             fe80::dc66:52ff:fed7:356d/64 
+vethca6e0b2@if3  UP             fe80::9ce7:58ff:feb6:e4da/64 
+veth3736969@if2  UP             fe80::287b:11ff:fea8:4029/64 
+br-dd59696d546f  UP             172.20.0.1/16 fe80::80b6:b7ff:fec2:4e4d/64 
+veth10931a4@if2  UP             fe80::2cd2:1fff:fe11:4ef9/64 
+vethbce8621@if2  UP             fe80::fce7:2cff:fe7d:2cbe/64 
+vethd9276fa@if3  UP             fe80::904d:f0ff:fef3:dc59/64 
+veth9788ed3@if3  UP             fe80::d002:1aff:fe76:1275/64 
+vetheeba631@if2  UP             fe80::fc83:29ff:febc:eef0/64 
+veth439561c@if2  UP             fe80::dc0b:d4ff:fe73:b0d7/64 
+vethd7be714@if2  UP             fe80::e4e3:9ff:fe6e:2fdf/64 
+vethede6e63@if2  UP             fe80::d062:a0ff:fec5:e004/64 
+veth9cb83f0@if2  UP             fe80::8418:b5ff:fe0d:38e/64 
+vethcfad9d5@if2  UP             fe80::787e:29ff:fef8:2746/64 
+vethbe8965a@if2  UP             fe80::841:ffff:feaf:937/64 
+veth5fd2a78@if2  UP             fe80::6804:4bff:fec3:d308/64 

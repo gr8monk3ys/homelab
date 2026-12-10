@@ -1,0 +1,629 @@
+# pi-lab main stack. Site facts (LAN_IP, DOMAIN, TZ, PUID/PGID, ...) come from .env;
+# every default below equals the value this Pi has always used, so an .env without
+# them behaves exactly as before. See .env.example for the full list.
+#
+# Shared policy lives in the x-* anchors: restart, log rotation (json-file, 3 x 10 MB,
+# so container logs can't fill the SD card), the homelab network and
+# no-new-privileges. Services opt out of a piece only with a comment saying why.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-service: &service
+  restart: unless-stopped
+  logging: *logging
+  networks: [homelab]
+  security_opt: ["no-new-privileges:true"]
+
+# The same policy without no-new-privileges, for images whose init has not been
+# verified with it on this host (each user says why).
+x-service-setuid: &service-setuid
+  restart: unless-stopped
+  logging: *logging
+  networks: [homelab]
+
+x-lsio-env: &lsio-env
+  PUID: ${PUID:-1000}
+  PGID: ${PGID:-1000}
+  TZ: ${TZ:-America/Los_Angeles}
+
+services:
+  # ── Network / DNS ────────────────────────────────────────────────────────────
+  pihole:
+    <<: *service
+    container_name: pihole
+    image: pihole/pihole:2026.10.1
+    ports:
+      - "53:53/tcp"
+      - "53:53/udp"
+      - "8053:80/tcp" # admin UI (port 80 belongs to Nginx Proxy Manager)
+    environment:
+      TZ: ${TZ:-America/Los_Angeles}
+      # Pi-hole v6 reads only this (WEBPASSWORD was v5). It is also the Homepage
+      # widget and pihole-exporter password. Required: empty means no login at all.
+      FTLCONF_webserver_api_password: "${PIHOLE_WEBPASSWORD:?set PIHOLE_WEBPASSWORD in .env (empty would disable the admin login)}"
+      FTLCONF_dns_upstreams: "dnscrypt-proxy#5053;1.1.1.1"
+      FTLCONF_dns_listeningMode: "all"
+    volumes:
+      - ./pihole/etc-pihole:/etc/pihole
+      - ./pihole/etc-dnsmasq.d:/etc/dnsmasq.d
+    cap_add:
+      - NET_ADMIN
+    mem_limit: 256m
+
+  dnscrypt-proxy:
+    <<: *service
+    container_name: dnscrypt-proxy
+    image: klutchell/dnscrypt-proxy:2.1.18
+    ports:
+      - "5053:5053/udp"
+      - "5053:5053/tcp"
+    volumes:
+      - ./dnscrypt-proxy:/config
+    mem_limit: 128m
+
+  wireguard:
+    <<: *service
+    container_name: wireguard
+    image: lscr.io/linuxserver/wireguard:1.0.20260223
+    ports:
+      - "51820:51820/udp"
+    environment:
+      <<: *lsio-env
+      # The endpoint written into peer configs: set WG_SERVERURL to your public
+      # DNS name / IP for access from outside the LAN.
+      SERVERURL: ${WG_SERVERURL:-${LAN_IP:-172.16.0.20}}
+      SERVERPORT: 51820
+      PEERS: ${WG_PEERS:-phone,laptop,tablet}
+      PEERDNS: "auto"
+      INTERNAL_SUBNET: "10.13.13.0"
+    volumes:
+      - ./wireguard:/config
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    sysctls:
+      - net.ipv4.conf.all.src_valid_mark=1
+    mem_limit: 128m
+
+  # ── Reverse proxy / auth / security ─────────────────────────────────────────
+  npm:
+    <<: *service
+    container_name: npm
+    image: jc21/nginx-proxy-manager:2.17.0
+    ports:
+      - "80:80"
+      - "443:443"
+      - "81:81"
+    volumes:
+      - ./npm/data:/data
+      - ./npm/letsencrypt:/etc/letsencrypt
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://127.0.0.1:81/api/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 1m
+    mem_limit: 256m
+
+  # Reads host auth/syslog plus the NPM access logs (see crowdsec/config/acquis.yaml).
+  # LAPI (8181) and metrics (6060) are loopback-only: a bouncer on the Pi can reach
+  # them, the LAN cannot. Prometheus scrapes metrics over the homelab network.
+  crowdsec:
+    <<: *service
+    container_name: crowdsec
+    image: crowdsecurity/crowdsec:v1.8.1
+    environment:
+      GID: "${PGID:-1000}"
+      COLLECTIONS: "crowdsecurity/linux crowdsecurity/sshd crowdsecurity/nginx crowdsecurity/base-http-scenarios crowdsecurity/http-cve"
+    volumes:
+      - ./crowdsec/config:/etc/crowdsec
+      - ./crowdsec/data:/var/lib/crowdsec/data
+      - /var/log:/var/log:ro
+      - ./npm/data/logs:/var/log/npm:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports:
+      - "127.0.0.1:6060:6060"
+      - "127.0.0.1:8181:8080"
+    healthcheck:
+      test: ["CMD", "cscli", "version"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    mem_limit: 384m
+
+  # ── Apps ─────────────────────────────────────────────────────────────────────
+  homepage:
+    <<: *service
+    container_name: homepage
+    image: ghcr.io/gethomepage/homepage:v2.7.0
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./homepage:/app/config
+      - ./homepage/icons:/app/public/icons:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      HOMEPAGE_ALLOWED_HOSTS: "home.${DOMAIN:-lscaturchio.xyz},${LAN_IP:-172.16.0.20}:3000"
+      # Substituted into homepage/services.yaml as {{HOMEPAGE_VAR_*}} so no host,
+      # domain or API key is committed there.
+      HOMEPAGE_VAR_LAN_IP: ${LAN_IP:-172.16.0.20}
+      HOMEPAGE_VAR_DOMAIN: ${DOMAIN:-lscaturchio.xyz}
+      HOMEPAGE_VAR_JELLYFIN_KEY: ${HOMEPAGE_JELLYFIN_KEY:-}
+      HOMEPAGE_VAR_SONARR_KEY: ${HOMEPAGE_SONARR_KEY:-}
+      HOMEPAGE_VAR_RADARR_KEY: ${HOMEPAGE_RADARR_KEY:-}
+      HOMEPAGE_VAR_LIDARR_KEY: ${HOMEPAGE_LIDARR_KEY:-}
+      HOMEPAGE_VAR_PROWLARR_KEY: ${HOMEPAGE_PROWLARR_KEY:-}
+      HOMEPAGE_VAR_PIHOLE_KEY: ${PIHOLE_WEBPASSWORD:-}
+      HOMEPAGE_VAR_QBITTORRENT_USER: ${HOMEPAGE_QBITTORRENT_USER:-admin}
+      HOMEPAGE_VAR_QBITTORRENT_PASS: ${HOMEPAGE_QBITTORRENT_PASS:-}
+    mem_limit: 256m
+
+  vaultwarden:
+    <<: *service
+    container_name: vaultwarden
+    image: vaultwarden/server:1.37.4
+    ports:
+      - "8080:80" # websockets included: Vaultwarden 1.29+ serves them on this port
+    environment:
+      SIGNUPS_ALLOWED: "false"
+      TZ: ${TZ:-America/Los_Angeles}
+    volumes:
+      - ./vaultwarden:/data
+    mem_limit: 256m
+
+  nextcloud-db:
+    <<: *service
+    container_name: nextcloud-db
+    profiles: [docs]
+    image: postgres:15.19-alpine
+    environment:
+      POSTGRES_DB: nextcloud
+      POSTGRES_USER: nextcloud
+      POSTGRES_PASSWORD: "${NEXTCLOUD_DB_PASSWORD}"
+    volumes:
+      - ./nextcloud/db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nextcloud -d nextcloud"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    mem_limit: 512m
+
+  nextcloud:
+    <<: *service
+    container_name: nextcloud
+    profiles: [docs]
+    image: nextcloud:35.0.0
+    ports:
+      - "8081:80"
+    environment:
+      POSTGRES_HOST: nextcloud-db
+      POSTGRES_DB: nextcloud
+      POSTGRES_USER: nextcloud
+      POSTGRES_PASSWORD: "${NEXTCLOUD_DB_PASSWORD}"
+      NEXTCLOUD_ADMIN_USER: admin
+      NEXTCLOUD_ADMIN_PASSWORD: "${NEXTCLOUD_ADMIN_PASSWORD}"
+      NEXTCLOUD_TRUSTED_DOMAINS: "${LAN_IP:-172.16.0.20} raspberrypi.local cloud.${DOMAIN:-lscaturchio.xyz}"
+    volumes:
+      - ./nextcloud/data:/var/www/html
+    depends_on:
+      nextcloud-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://127.0.0.1/status.php || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 2m
+    mem_limit: 768m
+
+  paperless-db:
+    <<: *service
+    container_name: paperless-db
+    profiles: [docs]
+    image: postgres:15.19-alpine
+    environment:
+      POSTGRES_DB: paperless
+      POSTGRES_USER: paperless
+      POSTGRES_PASSWORD: "${PAPERLESS_DB_PASSWORD}"
+    volumes:
+      - ./paperless/db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U paperless -d paperless"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    mem_limit: 512m
+
+  paperless-redis:
+    <<: *service
+    container_name: paperless-redis
+    profiles: [docs]
+    image: redis:8.10.3-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    mem_limit: 128m
+
+  # No no-new-privileges: the image's s6 init drops to USERMAP_UID via setuid
+  # helpers, which the flag breaks; it has always run this way here.
+  paperless:
+    <<: *service-setuid
+    container_name: paperless
+    profiles: [docs]
+    image: ghcr.io/paperless-ngx/paperless-ngx:3.3.4
+    ports:
+      - "8000:8000"
+    depends_on:
+      paperless-db:
+        condition: service_healthy
+      paperless-redis:
+        condition: service_healthy
+    environment:
+      PAPERLESS_REDIS: "redis://paperless-redis:6379"
+      PAPERLESS_DBHOST: paperless-db
+      PAPERLESS_DBNAME: paperless
+      PAPERLESS_DBUSER: paperless
+      PAPERLESS_DBPASS: "${PAPERLESS_DB_PASSWORD}"
+      PAPERLESS_SECRET_KEY: "${PAPERLESS_SECRET_KEY}"
+      PAPERLESS_TIME_ZONE: ${TZ:-America/Los_Angeles}
+      PAPERLESS_OCR_LANGUAGE: "eng"
+      PAPERLESS_URL: "http://${LAN_IP:-172.16.0.20}:8000"
+      USERMAP_UID: ${PUID:-1000}
+      USERMAP_GID: ${PGID:-1000}
+    volumes:
+      - ./paperless/data:/usr/src/paperless/data
+      - ./paperless/media:/usr/src/paperless/media
+      - ./paperless/consume:/usr/src/paperless/consume
+      - ./paperless/export:/usr/src/paperless/export
+    mem_limit: 1g
+
+  actual-budget:
+    <<: *service
+    container_name: actual-budget
+    image: actualbudget/actual-server:26.10.0
+    ports:
+      - "5006:5006"
+    volumes:
+      - ./actual-budget:/data
+    mem_limit: 256m
+
+  freshrss:
+    <<: *service
+    container_name: freshrss
+    image: freshrss/freshrss:1.30.4
+    ports:
+      - "7070:80"
+    environment:
+      TZ: ${TZ:-America/Los_Angeles}
+      CRON_MIN: "1,31"
+    volumes:
+      - ./freshrss/data:/var/www/FreshRSS/data
+      - ./freshrss/extensions:/var/www/FreshRSS/extensions
+    mem_limit: 128m
+
+  n8n:
+    <<: *service
+    container_name: n8n
+    image: n8nio/n8n:2.41.3
+    ports:
+      - "5678:5678"
+    environment:
+      TZ: ${TZ:-America/Los_Angeles}
+      N8N_HOST: ${LAN_IP:-172.16.0.20}
+      N8N_PORT: "5678"
+      N8N_PROTOCOL: "http"
+      WEBHOOK_URL: "http://${LAN_IP:-172.16.0.20}:5678/"
+    volumes:
+      - ./n8n:/home/node/.n8n
+    mem_limit: 512m
+
+  syncthing:
+    <<: *service
+    container_name: syncthing
+    image: lscr.io/linuxserver/syncthing:2.1.7
+    ports:
+      - "8384:8384"
+      - "22000:22000/tcp"
+      - "22000:22000/udp"
+      - "21027:21027/udp"
+    environment: *lsio-env
+    volumes:
+      - ./syncthing/config:/config
+      - ${SYNCTHING_HOME_DIR:-/home/gr8monk3ys}:/data/home:rw
+      - ${MEDIA_ROOT:-./media}:/data/media:rw
+    mem_limit: 384m
+
+  # ── Media ────────────────────────────────────────────────────────────────────
+  jellyfin:
+    <<: *service
+    container_name: jellyfin
+    profiles: [media]
+    image: lscr.io/linuxserver/jellyfin:10.11.11
+    ports:
+      - "8096:8096"
+    environment:
+      <<: *lsio-env
+      JELLYFIN_PublishedServerUrl: "http://${LAN_IP:-172.16.0.20}:8096"
+    volumes:
+      - ./jellyfin/config:/config
+      - ${MEDIA_ROOT:-./media}/tv:/data/tv:ro
+      - ${MEDIA_ROOT:-./media}/movies:/data/movies:ro
+      - ${MEDIA_ROOT:-./media}/music:/data/music:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://127.0.0.1:8096/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 2m
+    mem_limit: 1g
+
+  qbittorrent:
+    <<: *service
+    container_name: qbittorrent
+    profiles: [media]
+    image: lscr.io/linuxserver/qbittorrent:5.2.4
+    ports:
+      - "8090:8080"
+      - "6881:6881"
+      - "6881:6881/udp"
+    environment:
+      <<: *lsio-env
+      WEBUI_PORT: 8080
+    volumes:
+      - ./qbittorrent:/config
+      - ${MEDIA_ROOT:-./media}/downloads:/downloads
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://127.0.0.1:8080 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 2m
+    mem_limit: 512m
+
+  prowlarr:
+    <<: *service
+    container_name: prowlarr
+    profiles: [media]
+    image: lscr.io/linuxserver/prowlarr:2.7.0
+    ports:
+      - "9696:9696"
+    environment: *lsio-env
+    volumes:
+      - ./prowlarr:/config
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://127.0.0.1:9696/ping || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 2m
+    mem_limit: 256m
+
+  sonarr:
+    <<: *service
+    container_name: sonarr
+    profiles: [media]
+    image: lscr.io/linuxserver/sonarr:4.0.20
+    ports:
+      - "8989:8989"
+    environment: *lsio-env
+    volumes:
+      - ./sonarr:/config
+      - ${MEDIA_ROOT:-./media}/tv:/tv
+      - ${MEDIA_ROOT:-./media}/downloads:/downloads
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://127.0.0.1:8989/ping || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 2m
+    mem_limit: 512m
+
+  radarr:
+    <<: *service
+    container_name: radarr
+    profiles: [media]
+    image: lscr.io/linuxserver/radarr:6.3.0
+    ports:
+      - "7878:7878"
+    environment: *lsio-env
+    volumes:
+      - ./radarr:/config
+      - ${MEDIA_ROOT:-./media}/movies:/movies
+      - ${MEDIA_ROOT:-./media}/downloads:/downloads
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://127.0.0.1:7878/ping || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 2m
+    mem_limit: 512m
+
+  lidarr:
+    <<: *service
+    container_name: lidarr
+    profiles: [media]
+    image: lscr.io/linuxserver/lidarr:3.1.6
+    ports:
+      - "8686:8686"
+    environment: *lsio-env
+    volumes:
+      - ./lidarr:/config
+      - ${MEDIA_ROOT:-./media}/music:/music
+      - ${MEDIA_ROOT:-./media}/downloads:/downloads
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://127.0.0.1:8686/ping || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 2m
+    mem_limit: 384m
+
+  # Books (Readarr was retired upstream). No universal-calibre mod: it is x86-64 only.
+  calibre-web:
+    <<: *service
+    container_name: calibre-web
+    profiles: [media]
+    image: lscr.io/linuxserver/calibre-web:0.6.27
+    ports:
+      - "8083:8083"
+    environment:
+      <<: *lsio-env
+    volumes:
+      - ./calibre-web:/config
+      - ${MEDIA_ROOT:-./media}/books:/books
+    mem_limit: 512m
+
+  # ── Monitoring / ops ─────────────────────────────────────────────────────────
+  prometheus:
+    <<: *service
+    container_name: prometheus
+    image: prom/prometheus:v3.15.1
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ./prometheus/data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=30d'
+      - '--storage.tsdb.retention.size=2GB'
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:9090/-/healthy || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    mem_limit: 512m
+
+  # Routes Prometheus alerts (prometheus/alerts.yml) to the same ntfy topic the
+  # automation scripts use; see prometheus/alertmanager.yml.
+  alertmanager:
+    <<: *service
+    container_name: alertmanager
+    image: prom/alertmanager:v0.34.1
+    ports:
+      - "127.0.0.1:9093:9093"
+    volumes:
+      - ./prometheus/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      # Named volume: it inherits the image's ownership (nobody), which a
+      # Docker-created bind-mount directory (root) would not.
+      - alertmanager-data:/alertmanager
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
+      - '--storage.path=/alertmanager'
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:9093/-/healthy || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    mem_limit: 64m
+
+  grafana:
+    <<: *service
+    container_name: grafana
+    image: grafana/grafana:13.3.0
+    ports:
+      - "3003:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD}"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./grafana:/var/lib/grafana
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    mem_limit: 256m
+
+  # Host CPU/memory/disk/temperature metrics for Prometheus.
+  node-exporter:
+    <<: *service
+    container_name: node-exporter
+    image: prom/node-exporter:v1.12.1
+    pid: host
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+      - '--path.rootfs=/host/rootfs'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|run|var/lib/docker/.+)($$|/)'
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/host/rootfs:ro,rslave
+    mem_limit: 64m
+
+  # Pi-hole stats for Prometheus (scraped as pihole-exporter:9617).
+  pihole-exporter:
+    <<: *service
+    container_name: pihole-exporter
+    image: ekofr/pihole-exporter:v1.3.1
+    depends_on:
+      - pihole
+    environment:
+      PIHOLE_HOSTNAME: pihole
+      PIHOLE_PORT: "80"
+      PIHOLE_PASSWORD: "${PIHOLE_WEBPASSWORD}"
+      PORT: "9617"
+    mem_limit: 64m
+
+  uptime-kuma:
+    <<: *service
+    container_name: uptime-kuma
+    # Held at 1.x: 2.x migrates the database one way (see README "Held-back upgrades").
+    image: louislam/uptime-kuma:2.5.6
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./uptime-kuma:/app/data
+    mem_limit: 256m
+
+  ntfy:
+    <<: *service
+    container_name: ntfy
+    image: binwiederhier/ntfy:v2.37.2
+    command: serve
+    ports:
+      - "2586:80"
+    environment:
+      TZ: ${TZ:-America/Los_Angeles}
+      NTFY_BASE_URL: "http://${LAN_IP:-172.16.0.20}:2586"
+      NTFY_CACHE_FILE: "/var/cache/ntfy/cache.db"
+      NTFY_AUTH_FILE: "/var/lib/ntfy/auth.db"
+      NTFY_AUTH_DEFAULT_ACCESS: "read-write"
+    volumes:
+      - ./ntfy/cache:/var/cache/ntfy
+      - ./ntfy/data:/var/lib/ntfy
+    mem_limit: 128m
+
+  speedtest-tracker:
+    <<: *service
+    container_name: speedtest-tracker
+    image: lscr.io/linuxserver/speedtest-tracker:1.15.1
+    ports:
+      - "8765:80"
+    environment:
+      <<: *lsio-env
+      APP_KEY: "${SPEEDTEST_APP_KEY:-}"
+      DB_CONNECTION: sqlite
+      SPEEDTEST_SCHEDULE: "0 */6 * * *"
+    volumes:
+      - ./speedtest-tracker:/config
+    mem_limit: 256m
+
+volumes:
+  alertmanager-data:
+
+networks:
+  homelab:
+    driver: bridge

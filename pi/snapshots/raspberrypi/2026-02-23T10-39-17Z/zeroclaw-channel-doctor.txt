@@ -1,0 +1,6 @@
+[2m2026-02-23T10:39:18.018016Z[0m [32m INFO[0m [2mzeroclaw::config::schema[0m[2m:[0m Config loaded [3mpath[0m[2m=[0m/home/gr8monk3ys/.zeroclaw/config.toml [3mworkspace[0m[2m=[0m/home/gr8monk3ys/.zeroclaw/workspace [3msource[0m[2m=[0m"default" [3minitialized[0m[2m=[0mfalse
+🩺 ZeroClaw Channel Doctor
+
+  ✅ Telegram  healthy
+
+Summary: 1 healthy, 0 unhealthy, 0 timed out

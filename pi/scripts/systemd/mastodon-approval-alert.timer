@@ -1,0 +1,11 @@
+[Unit]
+Description=Check Mastodon pending approvals every 5 minutes
+
+[Timer]
+OnCalendar=*:0/5
+Persistent=true
+RandomizedDelaySec=20s
+Unit=pi-lab-job@mastodon-approval-alert.service
+
+[Install]
+WantedBy=timers.target

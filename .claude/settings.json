@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "extraKnownMarketplaces": {
+    "lorenzos-claude-code": {
+      "source": {
+        "source": "github",
+        "repo": "gr8monk3ys/skills"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "lorenzos-claude-code@lorenzos-claude-code": true,
+    "mattpocock-skills@lorenzos-claude-code": true,
+    "impeccable@lorenzos-claude-code": true,
+    "ponytail@lorenzos-claude-code": true
+  },
+  "permissions": {
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(*.pem)",
+      "Read(*.key)",
+      "Read(*.p12)",
+      "Read(*.pfx)",
+      "Read(credentials*)",
+      "Read(serviceAccount*.json)",
+      "Read(secrets/**)",
+      "Read(!.env*.example)",
+      "Read(!.env*.template)",
+      "Read(!.env*.sample)",
+      "Edit(.env)",
+      "Edit(.env.*)",
+      "Edit(credentials*)",
+      "Edit(secrets/**)",
+      "Edit(!.env*.example)",
+      "Edit(!.env*.template)",
+      "Edit(!.env*.sample)",
+      "Read(./config/secrets.yaml)",
+      "Read(./local/**)",
+      "Read(./.secrets/**)",
+      "Read(./ansible/inventory/host_vars/*/vault.yml)",
+      "Read(./**/kubeconfig)",
+      "Read(./**/*.kubeconfig)",
+      "Read(./pi/wireguard/server/**)",
+      "Read(./pi/wireguard/wg_confs/**)",
+      "Read(./pi/wireguard/peer*/**)",
+      "Read(./pi/authelia/configuration.yml)",
+      "Read(./pi/authelia/users_database.yml)",
+      "Read(./pi/crowdsec/config/*_api_credentials.yaml)",
+      "Read(./pi/calibre-web/client_secrets.json)"
+    ]
+  }
+}

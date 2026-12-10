@@ -1,0 +1,5 @@
+# False positives from moving homelab into k3s/ (commit bf0b50c): a justfile
+# recipe named rotate-secrets and a JDBC URL with only host and port. The lines
+# also carry gitleaks:allow, which covers the squashed commit on main.
+bf0b50c9b05cb20f32655b2b361a1fb761d1bd17:k3s/justfile:generic-api-key:56
+bf0b50c9b05cb20f32655b2b361a1fb761d1bd17:k3s/kubernetes/services/keycloak/deployment.yaml:generic-api-key:76

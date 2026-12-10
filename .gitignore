@@ -114,3 +114,4 @@ venv/
 # editor / agent local state
 .claude/settings.local.json
 .DS_Store
+CLAUDE.local.md

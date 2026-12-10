@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Records the call; prints nothing (tests assert on the log).
+printf '%s %s\n' "$(basename "$0")" "$*" >>"$STUB_LOG"
+exit 0

@@ -1,0 +1,229 @@
+# ============================================================
+# Homelab .gitignore — keep secrets and data out of git
+# ============================================================
+
+# Secrets
+.env
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Pi-hole (contains API keys and settings)
+pihole/etc-pihole/
+
+# Nextcloud data (large, contains user files)
+nextcloud/data/
+
+# Media library (too large for git)
+media/
+
+# PostgreSQL data directories
+nextcloud/db/
+paperless/db/
+
+# Paperless documents and processed files
+paperless/data/
+paperless/media/
+
+# Prometheus time-series data
+prometheus/data/
+
+# Grafana database
+grafana/grafana.db
+
+# Squid cache
+squid/cache/
+
+# Wireguard private keys and peer configs (keep public configs only)
+wireguard/peer*/
+
+# Actual Budget data
+actual-budget/*.db
+
+# Syncthing index
+syncthing/config/index-v0.14.0.db*
+
+# Backup files
+*.bak
+*.bak2
+
+# OS noise
+.DS_Store
+Thumbs.db
+
+# Authelia TLS keys (root-owned)
+authelia/key.pem
+authelia/cert.pem
+authelia/*.pem
+
+# Dendrite data (large, permission-restricted)
+dendrite/data/
+
+# Grafana export dirs (permission-restricted)
+grafana/pdf/
+grafana/csv/
+grafana/png/
+
+# Binary databases and geo-IP data (auto-downloaded)
+*.mmdb
+crowdsec/data/
+qbittorrent/qBittorrent/GeoDB/
+
+# Grafana plugins (auto-installed by Grafana)
+grafana/plugins/
+
+# n8n database (data, not config)
+n8n/database.sqlite*
+
+# SQLite WAL/SHM files
+*.sqlite-wal
+*.sqlite-shm
+
+# Authelia root-owned runtime files
+authelia/notification.txt
+authelia/db.sqlite3
+
+# CrowdSec hub index (root-owned)
+crowdsec/config/hub/
+
+# Log files
+*.log
+*.txt
+logs/
+**/logs/
+
+# Database WAL/journal files (SQLite)
+*.db-wal
+*.db-shm
+
+# NPM runtime data (committed via docker-compose service definition)
+npm/data/
+npm/letsencrypt/
+
+# Runtime PID files
+*.pid
+lidarr/*.pid
+radarr/*.pid
+sonarr/*.pid
+
+# Prowlarr auto-updated indexer definitions (managed by Prowlarr itself)
+prowlarr/Definitions/
+
+# qBittorrent torrent data and volatile configs
+qbittorrent/qBittorrent/BT_backup/
+qbittorrent/qBittorrent/qBittorrent-data.conf
+
+# Radarr media covers (auto-downloaded)
+radarr/MediaCover/
+
+# Sonarr crash reports
+sonarr/Sentry/
+
+# Unbound DNSSEC root key (auto-updated)
+unbound/var/root.key
+
+# Grafana runtime (plugins auto-installed, sessions)
+grafana/plugins/
+grafana/csv/
+grafana/pdf/
+grafana/png/
+
+# Jellyfin runtime data (cache, logs, transcodes)
+jellyfin/config/cache/
+jellyfin/config/log/
+jellyfin/config/data/
+jellyfin/config/root/
+
+# Data left on the Pi by the retired Scrutiny service (delete by hand)
+scrutiny/
+
+# Speedtest Tracker runtime (sqlite db, keys, nginx cache)
+speedtest-tracker/database.sqlite*
+speedtest-tracker/keys/
+speedtest-tracker/log/
+speedtest-tracker/nginx/
+speedtest-tracker/www/
+
+# Jellyfin dotfiles and runtime configs
+jellyfin/config/.aspnet/
+jellyfin/config/.cache/
+jellyfin/config/.jellyfin-config
+jellyfin/config/database.xml
+
+# Lidarr crash reports
+lidarr/Sentry/
+
+# Snapshot artifacts (allow committed machine-state capture docs)
+!snapshots/
+!snapshots/**/
+!snapshots/**/*.txt
+
+# Mastodon runtime data (database, redis, uploaded media)
+mastodon/postgres/
+# Old clusters kept by make mastodon-postgres-upgrade, and its scratch space
+mastodon/postgres-*/
+mastodon/.pg-upgrade.*/
+mastodon/redis/
+mastodon/public-system/
+mastodon/drafts/
+mastodon/onboarding_welcome_state.env
+
+# ============================================================
+# Secrets that must never be tracked (untracked 2026-08;
+# these paths were previously committed — see README "Security
+# notice": rotate them and consider scrubbing git history)
+# ============================================================
+
+# WireGuard server private key + rendered server config (contains PrivateKey/PresharedKeys)
+wireguard/server/
+wireguard/wg_confs/
+
+# Authelia live config (jwt/session/storage secrets) and user password hashes
+# — use the .example.yml templates instead
+authelia/configuration.yml
+authelia/users_database.yml
+
+# CrowdSec local API credentials (generated at first start)
+crowdsec/config/local_api_credentials.yaml
+crowdsec/config/online_api_credentials.yaml
+
+# *arr app configs (contain ApiKey) and ASP.NET data-protection keys
+sonarr/config.xml
+radarr/config.xml
+prowlarr/config.xml
+lidarr/config.xml
+sonarr/asp/
+radarr/asp/
+prowlarr/asp/
+lidarr/asp/
+
+# Syncthing config (apikey) and TLS/device keys
+syncthing/config/config.xml
+syncthing/config/config.xml.v0
+syncthing/config/*.pem
+
+# Misc app secrets
+mealie/.secret
+mealie/.session_secret
+calibre-web/.key
+calibre-web/client_secrets.json
+dendrite/matrix_key.pem
+vaultwarden/rsa_key.pem
+vaultwarden/rsa_key.der
+vaultwarden/rsa_key.pub.der
+
+# Runtime pid files
+*.pid
+radarr/Sentry/
+
+# ── Runtime files that must never be tracked (untracked 2026-09; `make update`
+#    keeps the live copies when a checkout that still tracks them fast-forwards) ──
+*.sqlite3-wal
+*.sqlite3-shm
+n8n/config
+n8n/crash.journal
+**/lockfile
+**/storage.lock
+syncthing/config/syncthing.lock

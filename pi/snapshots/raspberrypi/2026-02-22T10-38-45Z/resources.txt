@@ -1,0 +1,8 @@
+up 3 days, 6 hours, 23 minutes
+
+               total        used        free      shared  buff/cache   available
+Mem:           7.9Gi       6.2Gi       661Mi       401Mi       1.6Gi       1.7Gi
+Swap:          2.0Gi       2.0Gi       368Ki
+
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/mmcblk0p2  114G   57G   53G  52% /
