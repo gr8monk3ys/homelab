@@ -1,19 +1,8 @@
 #!/usr/bin/env bash
-# Fast gate that Claude Code runs before a session can finish: ./scripts/ci.sh
-# (bash -n, shellcheck, yamllint, ruff, kubeconform, services check and render,
-# the toggle/render/credential/DR-order tests, helm lint, kustomize build, docs
-# and Renovate checks) with the pinned toolchain that ./scripts/install-dev-tools.sh
-# puts in .tools/. It leaves out the remote-chart helm template smoke (CI only)
-# and the e2e default install. The full check before a PR is `just verify`
-# (ci.sh, then test/e2e-default-install.sh), which is what CI runs.
-# pi/ has its own scripts/verify (`make check` there).
+# Fast gate that Claude Code runs before a session can finish: ./hack/validate.sh,
+# the same offline check of the Flux tree that CI runs. pi/ has its own
+# scripts/verify (`make check` there), run in CI as the pi job.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-if [[ ! -x .tools/bin/kubeconform || ! -x .tools/venv/bin/yamllint ]]; then
-  ./scripts/install-dev-tools.sh ||
-    echo "verify: some pinned tools did not install; ci.sh skips the checks that need them" >&2
-fi
-export PATH="$PWD/.tools/bin:$PWD/.tools/venv/bin:$PATH"
-
-./scripts/ci.sh
+./hack/validate.sh
